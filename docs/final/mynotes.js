@@ -5,6 +5,13 @@ window.MYNOTES = [
     'Every AND → NAND, the OR → NAND $$F = \\big((AB)\'\\cdot(CD)\'\\big)\'$$',
     'Lone letter (e.g. $E$) → feed in $E\'$ to the last NAND'
   ]},
+  {topic: 'Lone-letter rule (NAND-NAND and NOR-NOR)', items: [
+    '<b>The gates all stay NAND (or NOR).</b> The only thing you invert is a term that is <b>just one letter</b>.',
+    'Terms with 2+ letters get a first gate, which adds a flip, and the last gate flips it back.',
+    'A lone letter has <b>no first gate</b>, so add the flip yourself: feed in $E\'$, not $E$.',
+    'Example: $F = AB + E$ $$\\big((AB)\'\\cdot E\'\\big)\' = AB + E \\quad\\checkmark$$',
+    'Feed in $E$ by mistake → you get $AB + E\'$ ✗'
+  ]},
   {topic: 'NOR-NOR (group the 0s)', items: [
     'K-map: group the <b>0s</b> → gives $F\'$ $$F\' = A\'B\' + AC\'$$',
     'De Morgan (flip every letter, swap + and ·) → product of sums $$F = (A+B)(A\'+C)$$',
