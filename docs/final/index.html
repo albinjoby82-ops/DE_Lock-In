@@ -156,6 +156,15 @@ table.tt{border-collapse:collapse;margin:0 auto;font-size:17px;line-height:1.4;b
 .stable{display:inline-block;border:1.5px solid var(--acc);border-radius:1em!important;min-width:1.75em;padding:0 5px;color:var(--acc);font-weight:700}
 
 #menu{display:none}
+.nbtn{position:fixed;right:22px;bottom:22px;z-index:20;background:var(--acc);color:#fff;padding:10px 18px;font-size:16px;border:1px solid var(--acc)}
+.nbtn:hover{filter:brightness(.92)}
+.npanel{position:fixed;right:22px;bottom:78px;z-index:20;width:min(460px,calc(100vw - 44px));max-height:70vh;overflow:auto;background:#fff;border:1px solid var(--rule);padding:18px 22px 20px;display:none;font-size:17px;line-height:1.5}
+.npanel.open{display:block}
+.npanel h3{margin:0 0 10px;font-size:21px;display:flex;justify-content:space-between;align-items:baseline}
+.npanel h3 button{font-size:15px;color:var(--mute)}
+.npanel h4{margin:16px 0 6px;font-size:17px;color:var(--acc);border-bottom:1px solid var(--hair);padding-bottom:3px}
+.npanel ul{margin:0;padding-left:1.2em}.npanel li{margin:4px 0}
+.npanel .empty{color:var(--mute);font-style:italic}
 @media (max-width:880px){
   .app{display:block}
   nav{position:fixed;inset:0 12% 0 0;z-index:5;background:#fff;transform:translateX(-102%);transition:transform .2s;height:auto}
@@ -177,7 +186,10 @@ table.tt{border-collapse:collapse;margin:0 auto;font-size:17px;line-height:1.4;b
     <div id="view"></div>
   </div></main>
 </div>
+<button class="nbtn" id="nbtn">✎ Notes</button>
+<div class="npanel" id="npanel"></div>
 <script src="data.js?v=dd86fb54"></script>
+<script src="mynotes.js?v=1"></script>
 <script>
 (function(){
 var KEY='delockin-final-v2', st={}, mode='path', D, list;
@@ -344,6 +356,19 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='x'||e.key==='X')toggleSkip(o.id);
 });
 window.addEventListener('load',function(){sync();render()});
+})();
+</script>
+<script>
+(function(){
+var b=document.getElementById('nbtn'),p=document.getElementById('npanel'),built=false;
+function build(){var n=window.MYNOTES||[],h='<h3>Notes as we go <button id="nclose" aria-label="Close notes">✕ close</button></h3>';
+ if(!n.length)h+='<p class="empty">No notes yet. They get added here as you study.</p>';
+ n.forEach(function(t){h+='<h4>'+t.topic+'</h4><ul>'+t.items.map(function(i){return '<li>'+i+'</li>'}).join('')+'</ul>'});
+ p.innerHTML=h;document.getElementById('nclose').onclick=toggle;
+ if(window.renderMathInElement)renderMathInElement(p,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});built=true}
+function toggle(){if(!built)build();p.classList.toggle('open');b.textContent=p.classList.contains('open')?'✕ Close notes':'✎ Notes'}
+b.onclick=toggle;
+document.addEventListener('keydown',function(e){if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='n'||e.key==='N')toggle();else if(e.key==='Escape'&&p.classList.contains('open'))toggle()});
 })();
 </script>
 </body>
