@@ -38,5 +38,10 @@ window.MYNOTES = [
     '<mark>NAND latch: same idea, but the inputs are flipped (active low). A <b>0</b> does the action.</mark>',
     'NAND table ($S\'R\'$): 11 hold · 01 set · 10 reset · <b>00 not allowed</b>',
     'Example: Q = 1, $S\'R\'$ = 10, 11, 01, 11, 10, 11 → Q = 0, 0, 1, 1, 0, 0'
+  ]},
+  {topic: 'D latch against flip-flop', items: [
+    '<mark><b>Q latch:</b> if D changes while CLK is high, that change happens on Q latch too.</mark>',
+    '<mark><b>Q flip-flop:</b> shows whatever D is when CLK drops from high to low, then holds it until the next drop.</mark>',
+    '<img src="fig/lf-3-a.svg" alt="CLK, D, Q latch and Q flip-flop waveforms" style="width:100%;height:auto;display:block;margin:6px 0">'
   ]}
 ];
