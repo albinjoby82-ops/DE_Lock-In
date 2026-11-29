@@ -460,3 +460,518 @@ DEMOS.excite=function(d){
   ]);
 };
 })();
+/* 4 Clocked circuits: state diagrams you can step through */
+(function(){
+'use strict';
+var K=window.__demoKit,DEMOS=K.DEMOS;
+function r1(n){return Math.round(n*10)/10}
+
+/* sum of products with names like A, x, Q1, y2 and ' for NOT.  sop("Q1'Q0X + Q1X", {Q1:0,Q0:1,X:1}) */
+K.sop=function(expr,env){
+  expr=String(expr).replace(/\s/g,'');if(expr==='1')return 1;if(expr==='0')return 0;
+  return expr.split('+').some(function(term){var re=/([A-Za-z][0-9]?)('?)/g,m,ok=true,any=false;
+    while((m=re.exec(term))){any=true;if(!(m[1] in env))throw new Error('unknown variable '+m[1]+' in '+expr);if(m[2]?env[m[1]]:!env[m[1]])ok=false}
+    return any&&ok})?1:0};
+/* Q1 → Q_1 for display */
+K.sub=function(s){return String(s).replace(/([A-Za-z])([0-9])/g,'$1_$2')};
+
+/* ---- state-diagram pieces (same geometry as the static figures) */
+function head(g,x,y,a,on){var L=9;
+  g.add('<polygon points="'+r1(x)+','+r1(y)+' '+r1(x-L*Math.cos(a-0.45))+','+r1(y-L*Math.sin(a-0.45))+' '+r1(x-L*Math.cos(a+0.45))+','+r1(y-L*Math.sin(a+0.45))+'" class="ah'+(on?' on':'')+'"/>')}
+function edge(g,a,b,label,o){o=o||{};var r=o.r||28,bend=o.bend||0,lpos=o.lpos==null?0.5:o.lpos,loff=o.loff||13;
+  var dx=b[0]-a[0],dy=b[1]-a[1],d=Math.sqrt(dx*dx+dy*dy),nx=dy/d,ny=-dx/d;
+  var cx=(a[0]+b[0])/2+nx*bend,cy=(a[1]+b[1])/2+ny*bend,a1=Math.atan2(cy-a[1],cx-a[0]),a2=Math.atan2(b[1]-cy,b[0]-cx);
+  var sx=a[0]+r*Math.cos(a1),sy=a[1]+r*Math.sin(a1),ex=b[0]-(r+2)*Math.cos(a2),ey=b[1]-(r+2)*Math.sin(a2);
+  g.path('M'+r1(sx)+','+r1(sy)+' Q'+r1(cx)+','+r1(cy)+' '+r1(ex)+','+r1(ey),o.on?true:undefined);head(g,ex,ey,a2,o.on);
+  var t=lpos,px=(1-t)*(1-t)*sx+2*t*(1-t)*cx+t*t*ex,py=(1-t)*(1-t)*sy+2*t*(1-t)*cy+t*t*ey,sg=bend>=0?1:-1;
+  var off=loff+Math.abs(nx)*String(label).length*4.6;
+  g.text(px+nx*off*sg,py+ny*loff*sg+5,label,{cls:'t s b'+(o.on?' c':'')})}
+function loop(g,c,label,side,o){o=o||{};var r=o.r||28,x=c[0],y=c[1];
+  /* side: top / bottom / left / right, or an angle in degrees (0 = right, -90 = up) */
+  var deg=typeof side==='number'?side:{top:-90,bottom:90,left:180,right:0}[side||'top'],th=deg*Math.PI/180,R=r+54;
+  var sx=x+r*Math.cos(th-0.5),sy=y+r*Math.sin(th-0.5),ex=x+(r+2)*Math.cos(th+0.5),ey=y+(r+2)*Math.sin(th+0.5);
+  var c1x=x+R*Math.cos(th-0.7),c1y=y+R*Math.sin(th-0.7),c2x=x+R*Math.cos(th+0.7),c2y=y+R*Math.sin(th+0.7);
+  g.path('M'+r1(sx)+','+r1(sy)+' C'+r1(c1x)+','+r1(c1y)+' '+r1(c2x)+','+r1(c2y)+' '+r1(ex)+','+r1(ey),o.on?true:undefined);
+  head(g,ex,ey,Math.atan2(ey-c2y,ex-c2x),o.on);
+  var lx=x+(r+44+Math.abs(Math.cos(th))*label.length*4)*Math.cos(th),ly=y+(r+44)*Math.sin(th)+5+(Math.sin(th)>0.5?6:0);
+  g.text(lx,ly,label,{cls:'t s b'+(o.on?' c':'')})}
+function node(g,c,label,sub,o){o=o||{};var r=o.r||28;
+  g.circle(c[0],c[1],r,{cls:'box'+(o.cur?' cur':'')});
+  g.text(c[0],c[1]+(sub?0:6),label,{cls:'t b'});if(sub)g.text(c[0],c[1]+17,sub,{cls:'t s m',size:13})}
+/* draw a whole machine. M.nodes {id:[x,y,label,sub]}, M.edges [{f,t,x,l,bend|side,...}]. cur = state id, last = edge index */
+function drawFsm(g,M,cur,last){var i,e,r=M.r||28;
+  for(i=0;i<M.edges.length;i++){e=M.edges[i];var on=i===last;
+    if(e.f===e.t)loop(g,M.nodes[e.f],e.l,e.side,{r:r,on:on});
+    else edge(g,M.nodes[e.f],M.nodes[e.t],e.l,{r:r,bend:e.bend,lpos:e.lpos,loff:e.loff,on:on})}
+  for(var id in M.nodes){var n=M.nodes[id];node(g,n,n[2]||id,n[3],{r:r,cur:id===cur})}}
+function findEdge(M,st,x){for(var i=0;i<M.edges.length;i++)if(M.edges[i].f===st&&String(M.edges[i].x).indexOf(String(x))>=0)return i;return -1}
+K.fsm={draw:drawFsm,find:findEdge};
+
+/* ================================================================ sequence detectors: send bits, watch the state move */
+var MACH={
+  mealy1001:{title:'Mealy detector for 1001',out:'Z',moore:false,start:'A',r:28,h:216,
+    note:{A:'nothing useful yet',B:'have 1',C:'have 10',D:'have 100'},
+    nodes:{A:[70,128,'A','–'],B:[210,128,'B','1'],C:[350,128,'C','10'],D:[490,128,'D','100']},
+    edges:[{f:'A',t:'B',x:1,z:0,l:'1/0'},{f:'B',t:'C',x:0,z:0,l:'0/0'},{f:'C',t:'D',x:0,z:0,l:'0/0'},
+      {f:'D',t:'B',x:1,z:1,l:'1/1',bend:-86},{f:'C',t:'B',x:1,z:0,l:'1/0',bend:44,loff:14},{f:'D',t:'A',x:0,z:0,l:'0/0',bend:128},
+      {f:'A',t:'A',x:0,z:0,l:'0/0',side:'top'},{f:'B',t:'B',x:1,z:0,l:'1/0',side:'top'}],
+    goals:function(s){return [
+      {t:'Send 1, 0, 0, 1. Z turns 1 on the last bit.',ok:function(){return s.xs.slice(-4).join('')==='1001'&&s.zs[s.zs.length-1]===1}},
+      {t:'Get Z = 1 twice using only 7 bits. The two patterns share a 1.',ok:function(){return s.xs.slice(-7).join('')==='1001001'}},
+      {t:'Get to C, then send 1. It falls back to B, not A. Why?',ok:function(){return s.flag.CB}}]}},
+  moore1001:{title:'Moore detector for 1001',out:'Y',moore:true,start:'A',r:30,h:250,w:680,
+    note:{A:'nothing useful yet',B:'have 1',C:'have 10',D:'have 100',E:'just saw 1001'},
+    nodes:{A:[60,150,'A/0'],B:[200,150,'B/0'],C:[340,150,'C/0'],D:[480,150,'D/0'],E:[620,150,'E/1']},
+    edges:[{f:'A',t:'B',x:1,l:'1'},{f:'B',t:'C',x:0,l:'0'},{f:'C',t:'D',x:0,l:'0'},{f:'D',t:'E',x:1,l:'1'},
+      {f:'A',t:'A',x:0,l:'0',side:'top'},{f:'B',t:'B',x:1,l:'1',side:-115},
+      {f:'C',t:'B',x:1,l:'1',bend:40,loff:14},{f:'D',t:'A',x:0,l:'0',bend:118},{f:'E',t:'C',x:0,l:'0',bend:-62},{f:'E',t:'B',x:1,l:'1',bend:-150}],
+    outOf:{A:0,B:0,C:0,D:0,E:1},
+    goals:function(s){return [
+      {t:'Send 1, 0, 0, 1. You land in E, and Y = 1 there.',ok:function(){return s.st==='E'}},
+      {t:'From E send 0, 0, 1. Back in E after only 3 more bits.',ok:function(){return s.st==='E'&&s.xs.slice(-7).join('')==='1001001'}},
+      {t:'Count the states: Mealy needed 4. How many here, and why one more?',ok:function(){return s.xs.length>=8}}]}}
+};
+DEMOS.fsm=function(d){
+  var M=MACH[d.cfg.m],s=d.state({st:M.start,last:-1,xs:[],zs:[],why:'',flag:{}});
+  d.title(M.title);
+  function send(x){var i=findEdge(M,s.st,x),e=M.edges[i],from=s.st,z=M.moore?M.outOf[e.t]:e.z;
+    s.flag[from+e.t]=1;s.st=e.t;s.last=i;s.xs.push(x);s.zs.push(z);if(s.xs.length>15){s.xs.shift();s.zs.shift()}
+    s.why='In <b>'+from+'</b> ('+M.note[from]+'). X = '+x+' → go to <b>'+e.t+'</b> ('+M.note[e.t]+'). '+M.out+' = <b>'+z+'</b>.'+(z?' Pattern found.':'')}
+  d.btn('Send 0',function(){send(0)});d.btn('Send 1',function(){send(1)});
+  d.hint(M.moore?'Label on an arrow = input. Output is inside the circle.':'Label on an arrow = input / output.');
+  d.draw=function(){
+    var W=M.w||560,g=d.G(W,M.h+74,M.title),i,ty=M.h+22,x0=W/2-180;
+    drawFsm(g,M,s.st,s.last);
+    g.text(x0-26,ty+6,'X in',{cls:'t s m',a:'end'});g.text(x0-26,ty+34,M.out+' out',{cls:'t s m',a:'end'});
+    for(i=0;i<15;i++){var x=x0+30*i;g.rect(x-13,ty-12,26,24,{cls:'box soft'});g.rect(x-13,ty+16,26,24,{cls:'box soft'+(s.zs[i]?' tint':'')});
+      if(i<s.xs.length){g.text(x,ty+6,s.xs[i],{cls:'t s'});g.text(x,ty+34,s.zs[i],{cls:'t s b'+(s.zs[i]?' c':'')})}}
+    return g;
+  };
+  d.say=function(){return s.why||'You start in <b>'+M.start+'</b>. Press Send 0 or Send 1. Each press is one clock edge.'};
+  d.goals(M.goals(s));
+};
+
+/* ================================================================ analysis: equations, state table and diagram in step */
+var CIRC={
+  an2:{title:'Analysing a clocked circuit',ff:['A','B'],inp:'x',out:'y',r:26,
+    eq:[['D_A','Ax + Bx','Ax + Bx'],['D_B',"A'x","A'x"],['y',"(A + B)x'","Ax' + Bx'"]],
+    nodes:{'00':[322,84,'00'],'01':[500,84,'01'],'11':[500,244,'11'],'10':[322,244,'10']},
+    edges:[{f:'00',t:'01',x:1,bend:22},{f:'01',t:'00',x:0,bend:22},{f:'01',t:'11',x:1},{f:'11',t:'00',x:0},{f:'11',t:'10',x:1},{f:'10',t:'00',x:0},
+      {f:'00',t:'00',x:0,side:'top'},{f:'10',t:'10',x:1,side:'bottom'}],
+    start:'00',
+    goals:function(s,c){return [
+      {t:'Start in 00. Keep x = 1 and clock until the state stops changing.',ok:function(){return s.flag['10>10']}},
+      {t:'Now set x = 0. Before you clock, y is already 1 (Mealy output).',ok:function(){return s.x===0&&c.out()===1}},
+      {t:'Clock once. Every state goes back to 00 when x = 0.',ok:function(){return s.st==='00'&&s.x===0}}]}},
+  ones3:{title:'One machine, three ways: diagram, table, equations',ff:['Q1','Q0'],inp:'X',out:'Z',r:26,
+    names:{'00':'A','01':'B','10':'C'},
+    eq:[['D_1','Q_0X + Q_1X','Q0X + Q1X'],['D_0',"Q_1'Q_0'X","Q1'Q0'X"],['Z','Q_1X','Q1X']],
+    nodes:{'00':[322,140,'A','00'],'01':[426,140,'B','01'],'10':[526,140,'C','10']},
+    edges:[{f:'00',t:'01',x:1,bend:18},{f:'01',t:'10',x:1},{f:'01',t:'00',x:0,bend:18},{f:'10',t:'00',x:0,bend:150},
+      {f:'00',t:'00',x:0,side:'top'},{f:'10',t:'10',x:1,side:'top'}],
+    start:'00',
+    goals:function(s,c){return [
+      {t:'Keep X = 1 and clock twice. Z turns 1 as the third 1 arrives.',ok:function(){return s.st==='10'&&s.x===1}},
+      {t:'Clock again with X = 1. It stays in C, so Z stays 1.',ok:function(){return s.flag['10>10']}},
+      {t:'Set X = 0 and clock. One 0 sends it back to A.',ok:function(){return s.st==='00'&&s.x===0}}]}}
+};
+DEMOS.analyse=function(d){
+  var C=CIRC[d.cfg.m],s=d.state({st:C.start,x:0,last:-1,flag:{}}),nf=C.ff.length;
+  d.title(C.title);
+  function env(st,x){var e={},i;for(i=0;i<nf;i++)e[C.ff[i]]=+st.charAt(i);e[C.inp]=x;return e}
+  function next(st,x){var e=env(st,x),n='',i;for(i=0;i<nf;i++)n+=K.sop(C.eq[i][2],e);return n}
+  function out(st,x){return K.sop(C.eq[nf][2],env(st,x))}
+  var api={out:function(){return out(s.st,s.x)}};
+  /* label every edge from the equations, so the drawing can never disagree with them */
+  C.edges.forEach(function(e){e.l=e.x+'/'+out(e.f,e.x);if(next(e.f,e.x)!==e.t)throw new Error('edge '+e.f+' '+e.x+' should go to '+next(e.f,e.x))});
+  d.bit('x',C.inp);
+  d.btn('Clock edge',function(){var n=next(s.st,s.x);s.flag[s.st+'>'+n]=1;s.last=findEdge(C,s.st,s.x);s.st=n});
+  var states=[];for(var id in C.nodes)states.push(id);states.sort();
+  d.draw=function(){
+    var g=d.G(560,330,C.title),i,e=env(s.st,s.x),ty=118,rh=24,row=0;
+    for(i=0;i<C.eq.length;i++){var v=K.sop(C.eq[i][2],e);
+      g.text(14,30+26*i,C.eq[i][0]+' = '+C.eq[i][1],{a:'start',cls:'t'});g.text(196,30+26*i,'= '+v,{a:'start',cls:'t b'+(v?' c':'')})}
+    var cols=[40,92,150,206],hd=[C.ff.map(K.sub).join(' '),C.inp,'next',C.out];
+    hd.forEach(function(h,j){g.text(cols[j],ty,h,{cls:'t s b'})});g.line([[10,ty+8],[236,ty+8]]);
+    states.forEach(function(st){[0,1].forEach(function(x){var yy=ty+30+rh*row,cur=st===s.st&&x===s.x;
+      if(cur)g.rect(10,yy-18,226,rh,{cls:'box cur'});
+      g.text(cols[0],yy,(C.names?C.names[st]+' = ':'')+st.split('').join(' '),{cls:'t s'});g.text(cols[1],yy,x,{cls:'t s'});
+      g.text(cols[2],yy,next(st,x).split('').join(' '),{cls:'t s'+(cur?' b':'')});g.text(cols[3],yy,out(st,x),{cls:'t s'+(cur?' b':'')});row++})});
+    drawFsm(g,C,s.st,s.last);
+    return g;
+  };
+  d.say=function(){var n=next(s.st,s.x),nm=C.names?C.names:null;
+    return 'State <b>'+(nm?nm[s.st]+' ('+s.st+')':s.st)+'</b>, '+C.inp+' = '+s.x+'. The equations give next state <b>'+(nm&&nm[n]?nm[n]+' ('+n+')':n)+'</b> and '+C.out+' = <b>'+out(s.st,s.x)+'</b>. That is the highlighted table row.'};
+  d.goals(C.goals(s,api));
+};
+
+/* ================================================================ state table row → flip-flop inputs (excitation) */
+var TABS={
+  det:{title:'From the state table to the flip-flop inputs',ff:['Q_1','Q_0'],inp:'X',out:'Z',
+    rows:[['00',0,'00',0],['00',1,'01',0],['01',0,'10',0],['01',1,'01',0],['10',0,'11',0],['10',1,'01',0],['11',0,'00',0],['11',1,'01',1]],
+    kinds:['JK','D','T'],note:'Mealy 1001 detector · A = 00, B = 01, C = 10, D = 11'},
+  cnt:{title:'Counter state table → J and K',ff:['A','B','C'],inp:null,out:null,
+    rows:[['000',null,'001'],['001',null,'010'],['010',null,'011'],['011',null,'100'],['100',null,'000'],['101',null,null],['110',null,null],['111',null,null]],
+    kinds:['JK'],note:'Counts 000 → 001 → 010 → 011 → 100 → 000. The last three states are unused.'}
+};
+var JKX={'00':'0 x','01':'1 x','10':'x 1','11':'x 0'};
+function need(kind,a,b){if(b==null)return kind==='JK'?'x x':'x';return kind==='JK'?JKX[a+b]:kind==='D'?b:String(a===b?0:1)}
+DEMOS.excrow=function(d){
+  var T=TABS[d.cfg.m],s=d.state({kind:T.kinds[0],shown:{},sel:-1}),nf=T.ff.length;
+  d.title(T.title);
+  if(T.kinds.length>1)d.pick('kind',T.kinds.map(function(k){return [k,k+' flip-flops']}),function(){s.shown={};s.sel=-1});
+  d.btn('Show all',function(){for(var i=0;i<T.rows.length;i++)s.shown[i]=1},'plain');
+  d.btn('Hide all',function(){s.shown={};s.sel=-1},'plain');
+  d.hint('Say the inputs for a row, then tap the row to check.');
+  d.acts.row=function(i){i=+i;s.shown[i]=1;s.sel=i};
+  d.draw=function(){
+    var n=T.rows.length,rh=30,ty=40,g=d.G(560,ty+22+rh*n+26,T.title),i,j;
+    var c0=T.inp?[58,116,176,228]:[70,170],fx=T.inp?290:250,fw=T.inp?(540-290)/nf:(540-250)/nf;
+    g.text(c0[0],ty,T.ff.join(' '),{cls:'t s b'});
+    if(T.inp){g.text(c0[1],ty,T.inp,{cls:'t s b'});g.text(c0[2],ty,'next',{cls:'t s b'});g.text(c0[3],ty,T.out,{cls:'t s b'})}else g.text(c0[1],ty,'next',{cls:'t s b'});
+    for(j=0;j<nf;j++){var nm=T.ff[j].replace('Q_','_').replace(/^([A-C])$/,'_$1');
+      g.text(fx+fw*j+fw/2,ty,s.kind==='JK'?'J'+nm+' K'+nm:s.kind+nm,{cls:'t s b c'})}
+    g.line([[10,ty+9],[550,ty+9]]);g.line([[fx-8,ty-16],[fx-8,ty+14+rh*n]],undefined,{cls:'faint'});
+    for(i=0;i<n;i++){var r=T.rows[i],yy=ty+32+rh*i,sh=s.shown[i];
+      g.rect(10,yy-21,540,rh,{cls:(i===s.sel?'box cur':'box none')+' tap',act:'row:'+i,label:'row '+r[0]});
+      g.text(c0[0],yy,r[0].split('').join(' '),{cls:'t s'});
+      if(T.inp){g.text(c0[1],yy,r[1],{cls:'t s'});g.text(c0[2],yy,r[2].split('').join(' '),{cls:'t s'});g.text(c0[3],yy,r[3],{cls:'t s'})}
+      else g.text(c0[1],yy,r[2]?r[2].split('').join(' '):'unused',{cls:'t s'+(r[2]?'':' m')});
+      for(j=0;j<nf;j++)g.text(fx+fw*j+fw/2,yy,sh?need(s.kind,r[0].charAt(j),r[2]?r[2].charAt(j):null):'?',{cls:'t s'+(sh?' b':' m')});
+    }
+    g.text(280,ty+32+rh*n+8,T.note,{cls:'it'});
+    return g;
+  };
+  d.say=function(){if(s.sel<0)return 'For each flip-flop compare its bit <b>now</b> with its bit <b>next</b>. The excitation table turns that change into inputs.';
+    var r=T.rows[s.sel],p=[],j;
+    if(!r[2])return 'State '+r[0]+' is never used, so we do not care what happens: every input is <b>x</b>. The x’s make the K-map groups bigger.';
+    for(j=0;j<nf;j++){var a=r[0].charAt(j),b=r[2].charAt(j),nm=T.ff[j];
+      p.push(nm+': '+a+' → '+b+' so '+(s.kind==='JK'?'J K':s.kind)+' = <b>'+need(s.kind,a,b)+'</b>')}
+    return p.join(' · ')};
+  d.goals(T.inp?[
+    {t:'Check all 8 rows, one at a time.',ok:function(){var c=0,k;for(k in s.shown)c++;return s.kind==='JK'&&c>=8&&s.sel>=0}},
+    {t:'Switch to D flip-flops and check a row. What is D always equal to?',ok:function(){return s.kind==='D'&&s.sel>=0}},
+    {t:'Switch to T flip-flops. T = 1 only where the bit changes.',ok:function(){return s.kind==='T'&&s.sel>=0}}
+  ]:[
+    {t:'Check the 5 counting rows, one at a time.',ok:function(){for(var i=0;i<5;i++)if(!s.shown[i])return false;return true}},
+    {t:'Tap an unused state. Why is everything x?',ok:function(){return s.sel>=5}}
+  ]);
+};
+})();
+/* 5 Counters */
+(function(){
+'use strict';
+var K=window.__demoKit,DEMOS=K.DEMOS,ffBox=K.ffBox;
+
+/* ================================================================ a finished synchronous counter, running */
+DEMOS.counter=function(d){
+  var EQ={A:['BC','1'],B:['C','C'],C:["A'",'1']},N=['A','B','C'];
+  var s=d.state({q:'000',hist:['000'],why:'',n:0,flag:{}});
+  d.title('The mod-5 counter, running');
+  function env(){return {A:+s.q.charAt(0),B:+s.q.charAt(1),C:+s.q.charAt(2)}}
+  function act(j,k){return j&&k?'toggle':j?'set':k?'reset':'hold'}
+  function jump(v){s.q=v;s.hist=[v];s.n=0;s.why='Started in <b>'+v+'</b>, a state the count never uses. Clock it and see where it goes.';s.from=v}
+  d.btn('Clock edge',function(){var e=env(),nx='',p=[],was=s.q;
+    N.forEach(function(n){var j=K.sop(EQ[n][0],e),k=K.sop(EQ[n][1],e),q=e[n],nq=j&&k?1-q:j?1:k?0:q;nx+=nq;p.push(n+': J K = '+j+' '+k+' → '+act(j,k))});
+    s.q=nx;s.hist.push(nx);if(s.hist.length>9)s.hist.shift();s.n++;
+    if(nx==='000'&&was==='100')s.flag.round=1;
+    if(s.from){s.flag[s.from]=1;s.why='From '+was+' it went to <b>'+nx+'</b>'+(parseInt(nx,2)<5?', which is back in the count ✓':'')+'. '+p.join(' · ');s.from=null}
+    else s.why=p.join(' · ')+' → <b>'+nx+'</b>'});
+  d.brk();d.hint('Start in an unused state:');
+  ['101','110','111'].forEach(function(v){d.btn(v,function(){jump(v)},'plain')});
+  function cx3(){return 20+180*2+80}
+  d.draw=function(){
+    var g=d.G(560,270,'Three JK flip-flops wired as a mod-5 counter'),e=env(),i;
+    N.forEach(function(n,i){var x=20+180*i,q=e[n],j=K.sop(EQ[n][0],e),k=K.sop(EQ[n][1],e),cx=x+80;
+      g.rect(x,26,160,122,{cls:'box'+(q?' cur':'')});
+      g.text(cx,56,n+' = '+q,{cls:'t b'+(q?' c':''),size:20});
+      g.text(cx,90,'J_'+n+' = '+EQ[n][0]+(EQ[n][0]==='1'?'':' = '+j),{cls:'t s'+(j?' b':'')});
+      g.text(cx,116,'K_'+n+' = '+EQ[n][1]+(EQ[n][1]==='1'?'':' = '+k),{cls:'t s'+(k?' b':'')});
+      g.add('<path d="M'+(cx-7)+',148 L'+cx+',137 L'+(cx+7)+',148" class="w"/>');
+      g.line([[cx,148],[cx,172]]);g.dot(cx,172)});
+    g.line([[20,172],[cx3(),172]]);g.text(20,194,'CLK: the same clock goes to all three',{a:'start',cls:'it'});
+    g.text(20,236,'states so far:',{a:'start',cls:'t s m'});
+    for(i=0;i<s.hist.length;i++){var unused=parseInt(s.hist[i],2)>4,last=i===s.hist.length-1;
+      g.text(150+46*i,236,s.hist[i],{cls:'t s'+(last?' b c':unused?' m':'')});if(i)g.text(127+46*i,236,'→',{cls:'t s m'})}
+    g.text(20,260,'count = 000 → 001 → 010 → 011 → 100 → back to 000',{a:'start',cls:'it'});
+    return g;
+  };
+  d.say=function(){return s.why||'Every J and K is worked out from the state <b>now</b>. Predict the next state, then press Clock edge.'};
+  d.goals([
+    {t:'Clock it all the way round, from 000 back to 000.',ok:function(){return s.flag.round}},
+    {t:'Start in 101 and clock once. Is it back in the count?',ok:function(){return s.flag['101']}},
+    {t:'Check 110 and 111 the same way.',ok:function(){return s.flag['110']&&s.flag['111']}}
+  ]);
+};
+
+/* ================================================================ ripple counter with waveforms */
+DEMOS.ripple=function(d){
+  var MAXP=14,s=d.state({mode:'up',q:[0,0,0],n:0,why:'',t:{c:[0],q0:[0],q1:[0],q2:[0]},flag:{}});
+  d.title('3-bit ripple counter');
+  function val(){return s.q[2]*4+s.q[1]*2+s.q[0]}
+  function push(c){var t=s.t;t.c.push(c);t.q0.push(s.q[0]);t.q1.push(s.q[1]);t.q2.push(s.q[2]);
+    if(t.c.length>2*MAXP+1){t.c.splice(0,2);t.q0.splice(0,2);t.q1.splice(0,2);t.q2.splice(0,2)}}
+  d.pick('mode',[['up','Clock from Q (up)'],['down',"Clock from Q' (down)"]],function(){s.why=''});
+  d.btn('Clock pulse',function(){var p=[],i,up=s.mode==='up',cause='CLK fell';
+    push(1);
+    for(i=0;i<3;i++){var was=s.q[i];s.q[i]=1-was;
+      p.push(cause+' → Q_'+i+' toggles to '+s.q[i]);
+      if(i===2)break;
+      /* the next stage is clocked by Q (up) or Q' (down), and needs a falling edge on it */
+      var fell=up?was===1:was===0;
+      if(fell)cause=up?'Q_'+i+' fell':'Q_'+i+" rose, so Q_"+i+"' fell";
+      else{p.push((up?'Q_'+i+' rose':'Q_'+i+" fell, so Q_"+i+"' rose")+': no falling edge for the next stage, so it stops there');break}}
+    push(0);s.n++;var v=val();
+    if(up&&v===0&&s.n>=8)s.flag.wrap=1;if(!up&&v===5)s.flag.five=1;
+    s.why=p.join('. ')+'. Count = <b>'+s.q[2]+s.q[1]+s.q[0]+' = '+v+'</b>'});
+  d.draw=function(){
+    var g=d.G(560,350,'Ripple counter and its waveforms'),i,up=s.mode==='up',t=s.t,x0=96,hw=15;
+    g.text(34,104,'CLK',{cls:'t b s'});
+    for(i=0;i<3;i++){var x=96+160*i,q=s.q[i];
+      ffBox(g,x,40,92,84,'',{clk:98,neg:1});
+      g.text(x+12,66,'T = 1',{a:'start',cls:'t s m'});g.text(x+84,66,'Q',{a:'end',cls:'t s'});g.text(x+84,104,"Q'",{a:'end',cls:'t s'});
+      g.text(x+46,28,'Q_'+i+' = '+q,{cls:'t b'+(q?' c':'')});
+      if(i<2){var nx=x+160-9.5;
+        if(up)g.line([[x+92,60],[x+118,60],[x+118,98],[nx,98]],q);
+        else g.line([[x+92,98],[nx,98]],1-q)}
+    }
+    g.line([[56,98],[86.5,98]]);
+    g.text(548,150,'Q_2 Q_1 Q_0 = '+s.q[2]+' '+s.q[1]+' '+s.q[0]+' = '+val(),{a:'end',cls:'t b'});
+    g.text(14,150,(up?'up':'down')+' counter · pulses so far: '+s.n,{a:'start',cls:'it'});
+    [['CLK',t.c,'k'],['Q_0',t.q0,''],['Q_1',t.q1,''],['Q_2',t.q2,'']].forEach(function(r,j){g.wave(x0,176+42*j,hw,24,r[1],r[0],{slots:2*MAXP+1,cls:r[2]})});
+    return g;
+  };
+  d.say=function(){return s.why||'Each flip-flop toggles on a <b>falling edge</b> of its own clock. Only the first one gets CLK. Press Clock pulse.'};
+  d.goals([
+    {t:'Count up: pulse until it wraps from 111 back to 000.',ok:function(){return s.flag.wrap}},
+    {t:'Look at the waves. Q_0 is half the clock frequency, Q_1 a quarter, Q_2 an eighth.',ok:function(){return s.flag.wrap&&s.n>=9}},
+    {t:"Switch to clock from Q'. Pulse until it shows 101. Which way is it counting?",ok:function(){return s.flag.five}}
+  ]);
+};
+
+/* ================================================================ BCD ripple counter */
+DEMOS.bcd=function(d){
+  var s=d.state({q:{1:0,2:0,4:0,8:0},tens:0,why:'',flag:{}});
+  d.title('BCD ripple counter (0 to 9)');
+  function val(){return s.q[8]*8+s.q[4]*4+s.q[2]*2+s.q[1]}
+  function jk(j,k,q){return j&&k?1-q:j?1:k?0:q}
+  d.btn('Count pulse',function(){var q=s.q,o={1:q[1],2:q[2],4:q[4],8:q[8]},was=val(),p=[];
+    q[1]=1-o[1];p.push('Q_1 toggles to '+q[1]);
+    if(o[1]===1){ /* Q1 fell: it clocks Q2 and Q8, which see the values from before the edge */
+      var j2=1-o[8];q[2]=jk(j2,1,o[2]);p.push("Q_1 fell → Q_2 has J = Q_8' = "+j2+', K = 1 → '+(q[2]!==o[2]?'toggles to '+q[2]:'stays 0'));
+      var j8=o[2]&o[4];q[8]=jk(j8,1,o[8]);p.push('Q_8 has J = Q_2Q_4 = '+j8+', K = 1 → '+(q[8]!==o[8]?(q[8]?'sets to 1':'resets to 0'):'stays '+q[8]));
+      if(o[2]===1&&q[2]===0){q[4]=1-o[4];p.push('Q_2 fell → Q_4 toggles to '+q[4])}
+      if(o[8]===1&&q[8]===0){s.tens=(s.tens+1)%10;p.push('Q_8 fell → that is the carry: the tens digit goes up')}}
+    var v=val();if(v===9)s.flag.nine=1;if(was===9&&v===0)s.flag.wrap=1;if(s.tens===1&&v===3)s.flag.t13=1;
+    s.why='<b>'+was+' → '+v+'</b>. '+p.join('. ')+'.'});
+  d.draw=function(){
+    var g=d.G(560,250,'BCD ripple counter'),q=s.q,i,v=val();
+    var F=[[1,'pulses','1','1'],[2,'Q_1',"Q_8'",'1'],[4,'Q_2','1','1'],[8,'Q_1','Q_2Q_4','1']];
+    var jv={1:1,2:1-q[8],4:1,8:q[2]&q[4]};
+    F.forEach(function(f,i){var x=14+112*i,on=q[f[0]];
+      g.rect(x,60,100,118,{cls:'box'+(on?' cur':'')});
+      g.text(x+50,86,'Q_'+f[0]+' = '+on,{cls:'t b'+(on?' c':'')});
+      g.text(x+50,112,'clock: '+f[1],{cls:'t s m'});
+      g.text(x+50,138,'J = '+f[2]+(f[2]==='1'?'':' = '+jv[f[0]]),{cls:'t s'});
+      g.text(x+50,162,'K = 1',{cls:'t s'})});
+    g.text(14,40,'Q_8 Q_4 Q_2 Q_1 = '+q[8]+' '+q[4]+' '+q[2]+' '+q[1],{a:'start',cls:'t b'});
+    g.rect(470,28,34,44,{cls:'box soft'});g.rect(508,28,34,44,{cls:'box'});
+    g.text(487,60,s.tens,{cls:'t b m',size:26});g.text(525,60,v,{cls:'t b c',size:26});
+    g.text(487,22,'tens',{cls:'t s m',size:12});g.text(525,22,'units',{cls:'t s m',size:12});
+    g.text(14,212,'All four are falling-edge JK flip-flops. Q_2 and Q_8 are both clocked by Q_1.',{a:'start',cls:'it'});
+    g.text(14,236,'After 9 it must go to 0, not to 10: Q_8 blocks Q_2 and clears itself.',{a:'start',cls:'it'});
+    return g;
+  };
+  d.say=function(){return s.why||'Press Count pulse. It counts 0, 1, 2 … 9 in binary, then goes back to 0.'};
+  d.goals([
+    {t:'Count up to 9 (1001).',ok:function(){return s.flag.nine}},
+    {t:'One more pulse: 9 → 0. Read why Q_2 stays 0.',ok:function(){return s.flag.wrap}},
+    {t:'Keep going to 13. The tens digit is a second decade counter.',ok:function(){return s.flag.t13}}
+  ]);
+};
+})();
+/* 6 Registers */
+(function(){
+'use strict';
+var K=window.__demoKit,DEMOS=K.DEMOS;
+function cell(g,x,y,v,o){o=o||{};var w=o.w||56,h=o.h||52;
+  g.rect(x-w/2,y-h/2,w,h,{cls:'box'+(v?' cur':'')+(o.act?' tap':''),act:o.act,label:o.label});
+  g.text(x,y+7,v,{cls:'t b'+(v?' c':''),size:22});if(o.name)g.text(x,y+h/2+20,o.name,{cls:'t s m'})}
+
+/* ================================================================ register with parallel load */
+DEMOS.regload=function(d){
+  var s=d.state({inp:[1,0,1,0],q:[0,0,0,0],load:0,why:'',flag:{}});
+  d.title('4-bit register with Load');
+  d.bit('load','Load');
+  d.btn('Clock edge',function(){var was=s.q.join('');
+    if(s.load){s.q=s.inp.slice();s.why='Load = 1, so every flip-flop copied its input. The register now holds <b>'+s.q.join('')+'</b>.'}
+    else{if(s.inp.join('')!==was)s.flag.kept=1;s.why='Load = 0, so each Q was fed back into its own D. The word <b>'+was+'</b> is kept.'}});
+  d.btn('Clear',function(){s.q=[0,0,0,0];s.flag.clr=1;s.why='Clear acts <b>at once</b>, without waiting for the clock. The register holds 0000.'},'plain');
+  d.hint('Tap an input bit to flip it.');
+  d.acts.inp=function(k){k=+k;s.inp[k]=s.inp[k]?0:1;s.why=''};
+  d.draw=function(){
+    var g=d.G(560,250,'Register with parallel load'),i;
+    g.text(20,52,'inputs',{a:'start',cls:'t s m'});g.text(20,150,'register',{a:'start',cls:'t s m'});
+    for(i=0;i<4;i++){var x=170+100*i;
+      g.val(x,46,s.inp[i],{act:'inp:'+i,label:'input bit '+(3-i),w:44,h:36});
+      g.arrow([[x,66],[x,112]],s.load?true:false);
+      cell(g,x,144,s.q[i],{name:'A_'+(3-i)});
+      if(!s.load)g.path('M'+(x+28)+',134 C'+(x+52)+',120 '+(x+52)+',168 '+(x+30)+',154',true),g.add('<polygon points="'+(x+28)+',155 '+(x+38)+',153 '+(x+34)+',162" class="ah on"/>');
+    }
+    g.text(280,224,s.load?'Load = 1: the inputs go in on the next edge':'Load = 0: every bit loops back to itself (hold)',{cls:'it'});
+    return g;
+  };
+  d.say=function(){return s.why||'The register is 4 flip-flops on one clock. <b>Load</b> decides whether a clock edge takes in new data.'};
+  d.goals([
+    {t:'Store 1010 in the register.',ok:function(){return s.q.join('')==='1010'}},
+    {t:'Change the inputs, keep Load = 0, and clock. The stored word must not change.',ok:function(){return s.flag.kept}},
+    {t:'Clear it.',ok:function(){return s.flag.clr&&s.q.join('')==='0000'}}
+  ]);
+};
+
+/* ================================================================ shift register */
+DEMOS.shiftreg=function(d){
+  var s=d.state({q:[0,0,0,0],si:1,out:[],why:'',flag:{}});
+  d.title('4-bit shift register (shift right)');
+  d.bit('si','Serial in');
+  d.btn('Clock edge',function(){var o=s.q[3],was=s.q.join('');s.q=[s.si].concat(s.q.slice(0,3));s.out.push(o);if(s.out.length>10)s.out.shift();
+    if(was==='1011'&&s.si===0)s.flag.a=1;else if(s.flag.a===1&&was==='0101'&&s.si===0)s.flag.a=2;else if(s.flag.a!==2)s.flag.a=0;
+    s.why='Every bit moved one place right. <b>'+s.si+'</b> came in on the left. <b>'+o+'</b> left on the right.'});
+  d.btn('Load 1011',function(){s.q=[1,0,1,1];s.out=[];s.flag.a=0;s.why='Loaded 1011.'},'plain');
+  d.draw=function(){
+    var g=d.G(560,210,'Shift register'),i;
+    g.text(46,52,'serial in',{cls:'t s m'});g.val(46,84,s.si,{w:44,h:36});
+    for(i=0;i<4;i++){var x=150+92*i;cell(g,x,84,s.q[i]);g.arrow([[i?x-92+28:68,84],[x-30,84]],i?s.q[i-1]:s.si)}
+    g.arrow([[150+92*3+28,84],[500,84]],s.q[3]);g.text(516,58,'serial',{cls:'t s m'});g.text(516,76,'out',{cls:'t s m'});g.text(516,104,s.q[3],{cls:'t b'+(s.q[3]?' c':'')});
+    g.text(20,170,'bits that have left:',{a:'start',cls:'t s m'});
+    for(i=0;i<s.out.length;i++)g.text(190+26*i,170,s.out[i],{cls:'t s b'+(s.out[i]?' c':'')});
+    if(!s.out.length)g.text(190,170,'none yet',{a:'start',cls:'it'});
+    g.text(20,196,'Each Q feeds the D of the flip-flop on its right.',{a:'start',cls:'it'});
+    return g;
+  };
+  d.say=function(){return s.why||'Set the serial input, then clock. Watch every bit step one place to the right.'};
+  d.goals([
+    {t:'Fill the register with 1111.',ok:function(){return s.q.join('')==='1111'}},
+    {t:'Load 1011, then clock twice with serial in = 0. What is left?',ok:function(){return s.flag.a===2&&s.q.join('')==='0010'}},
+    {t:'Make it hold 0101 using only the serial input.',ok:function(){return s.q.join('')==='0101'}}
+  ]);
+};
+
+/* ================================================================ serial adder */
+DEMOS.serialadd=function(d){
+  var s=d.state({a0:[0,1,0,1],b0:[0,1,1,0],A:[0,1,0,1],B:[0,1,1,0],c:0,n:0,sums:[],cin:[],why:'',flag:{}});
+  d.title('Serial adder: one column per clock');
+  function restart(){s.A=s.a0.slice();s.B=s.b0.slice();s.c=0;s.n=0;s.sums=[];s.cin=[];s.why=''}
+  d.btn('Clock edge',function(){if(s.n>=4){restart();return}
+    var a=s.A[3],b=s.B[3],c=s.c,sum=a^b^c,co=(a&b)|(a&c)|(b&c);
+    s.cin.push(c);s.sums.push(sum);s.A=[sum].concat(s.A.slice(0,3));s.B=[0].concat(s.B.slice(0,3));s.c=co;s.n++;
+    s.why='Clock '+s.n+': '+a+' + '+b+' + carry '+c+' = sum <b>'+sum+'</b>, carry <b>'+co+'</b>. The sum bit shifts into A. The carry waits in the flip-flop.'
+      +(s.n===4?' <b>Done:</b> A now holds '+s.A.join('')+(co?' (and the final carry is 1)':'')+'.':'');
+    if(s.n===4){s.flag.done=1;if(s.a0.join('')==='0011'&&s.b0.join('')==='0111')s.flag.second=1}});
+  d.hint('Tap a bit in the sum on the right to change A or B.');
+  d.acts.a=function(k){s.a0[+k]^=1;restart()};d.acts.b=function(k){s.b0[+k]^=1;restart()};
+  d.draw=function(){
+    var g=d.G(560,300,'Serial adder'),i,a=s.A[3],b=s.B[3],sum=a^b^s.c,co=(a&b)|(a&s.c)|(b&s.c),live=s.n<4;
+    g.text(20,56,'A',{cls:'t b'});g.text(20,136,'B',{cls:'t b'});
+    for(i=0;i<4;i++){cell(g,62+42*i,50,s.A[i],{w:38,h:38});cell(g,62+42*i,130,s.B[i],{w:38,h:38})}
+    /* full adder */
+    g.rect(280,30,84,120,{cls:'box'});g.text(322,84,'full',{cls:'t s b'});g.text(322,104,'adder',{cls:'t s b'});
+    g.line([[207,50],[280,50]],a);g.line([[207,130],[240,130],[240,90],[280,90]],b);
+    g.text(290,55,'x',{a:'start',cls:'t s m'});g.text(290,95,'y',{a:'start',cls:'t s m'});g.text(290,137,'z',{a:'start',cls:'t s m'});
+    g.text(356,55,'S',{a:'end',cls:'t s m'});g.text(356,137,'C',{a:'end',cls:'t s m'});
+    /* sum back into A */
+    g.arrow([[364,50],[392,50],[392,12],[30,12],[30,34],[38,40]],live?sum:0);g.text(400,40,'sum = '+(live?sum:'–'),{a:'start',cls:'t s b'+(live&&sum?' c':'')});
+    /* carry flip-flop */
+    g.rect(420,150,96,58,{cls:'box'+(s.c?' cur':'')});g.text(468,174,'carry D',{cls:'t s m'});g.text(468,196,'Q = '+s.c,{cls:'t b'+(s.c?' c':'')});
+    g.arrow([[364,132],[468,132],[468,150]],live?co:0);g.text(374,124,'carry out = '+(live?co:'–'),{a:'start',cls:'t s'+(live&&co?' c':'')});
+    g.arrow([[420,180],[256,180],[256,132],[280,132]],s.c);
+    g.text(62,172,'both registers shift right →',{a:'start',cls:'it'});
+    /* the same sum on paper */
+    var px=120,py=214,cw=30;
+    g.text(px-14,py+6,'carry',{a:'end',cls:'t s m'});g.text(px-14,py+30,'A',{a:'end',cls:'t s'});g.text(px-14,py+54,'B',{a:'end',cls:'t s'});g.text(px-14,py+80,'sum',{a:'end',cls:'t s b'});
+    g.line([[px-8,py+62],[px+4*cw,py+62]]);
+    for(i=0;i<4;i++){var x=px+cw*i+cw/2,col=3-i,doing=col===s.n&&live; /* col 0 = least significant = rightmost */
+      if(doing)g.rect(x-cw/2+2,py-12,cw-4,98,{cls:'hl'});
+      g.text(x,py+6,col<s.cin.length?s.cin[col]:(doing?s.c:''),{cls:'t s m'});
+      g.val(x,py+24,s.a0[i],{w:24,h:22,act:'a:'+i,label:'bit of A'});g.val(x,py+48,s.b0[i],{w:24,h:22,act:'b:'+i,label:'bit of B'});
+      g.text(x,py+80,col<s.sums.length?s.sums[col]:'·',{cls:'t s b'+(s.sums[col]?' c':'')})}
+    g.text(px+4*cw+16,py+30,'the same sum on paper:',{a:'start',cls:'it'});g.text(px+4*cw+16,py+52,'one column per clock,',{a:'start',cls:'it'});g.text(px+4*cw+16,py+74,'right-hand column first',{a:'start',cls:'it'});
+    return g;
+  };
+  d.say=function(){return s.why||'The two right-hand bits go into <b>one</b> full adder. Press Clock edge to add one column.'};
+  d.goals([
+    {t:'Clock 4 times. A ends up holding A + B.',ok:function(){return s.flag.done}},
+    {t:'Set A = 0011 and B = 0111, then run it. Watch the carry get passed on.',ok:function(){return s.flag.second}}
+  ]);
+};
+
+/* ================================================================ universal shift register */
+DEMOS.universal=function(d){
+  var s=d.state({q:[0,0,0,0],par:[1,0,1,1],s1:1,s0:1,sr:0,sl:1,why:'',step:0});
+  d.title('Universal shift register');
+  var NAME=['no change','shift right','shift left','parallel load'];
+  d.bit('s1','s_1');d.bit('s0','s_0');
+  d.btn('Clock edge',function(){var m=s.s1*2+s.s0,was=s.q.join('');
+    if(m===1)s.q=[s.sr].concat(s.q.slice(0,3));else if(m===2)s.q=s.q.slice(1).concat([s.sl]);else if(m===3)s.q=s.par.slice();
+    var now=s.q.join('');
+    if(s.step===0&&m===3&&now==='1011')s.step=1;else if(s.step===1&&m===1&&was==='1011'&&now==='0101')s.step=2;else if(s.step===2&&m===2&&was==='0101'&&now==='1011')s.step=3;
+    s.why='s_1 s_0 = '+s.s1+' '+s.s0+' → <b>'+NAME[m]+'</b>. '+was+' → <b>'+now+'</b>.'});
+  d.hint('Tap the parallel inputs or the two serial inputs to flip them.');
+  d.acts.par=function(k){s.par[+k]^=1};d.acts.sr=function(){s.sr^=1};d.acts.sl=function(){s.sl^=1};
+  d.draw=function(){
+    var g=d.G(560,280,'Universal shift register'),i,m=s.s1*2+s.s0;
+    g.text(280,24,'parallel inputs',{cls:'t s m'});
+    for(i=0;i<4;i++){var x=160+80*i;
+      g.val(x,50,s.par[i],{w:40,h:32,act:'par:'+i,label:'parallel input'});
+      g.arrow([[x,68],[x,104]],m===3?true:false);
+      cell(g,x,134,s.q[i],{name:'A_'+(3-i)});
+      if(i){g.arrow([[x-80+30,124],[x-30,124]],m===1?true:false);g.arrow([[x-30,146],[x-80+30,146]],m===2?true:false)}
+      if(m===0)g.path('M'+(x-10)+',108 C'+(x-24)+',84 '+(x+24)+',84 '+(x+10)+',106',true)}
+    g.val(56,124,s.sr,{w:40,h:32,act:'sr',label:'serial input for shift right'});g.arrow([[76,124],[130,124]],m===1?true:false);g.text(56,96,'serial in →',{cls:'t s m',size:13});
+    g.val(504,146,s.sl,{w:40,h:32,act:'sl',label:'serial input for shift left'});g.arrow([[484,146],[430,146]],m===2?true:false);g.text(504,184,'← serial in',{cls:'t s m',size:13});
+    var tx=[76,206,336,466];
+    ['0 0  no change','0 1  shift right','1 0  shift left','1 1  load'].forEach(function(t,j){if(j===m)g.rect(tx[j]-62,222,124,30,{cls:'box cur'});g.text(tx[j],243,t,{cls:'t s'+(j===m?' b':' m')})});
+    g.text(280,272,'s_1 s_0 choose what every flip-flop loads on the next clock edge',{cls:'it'});
+    return g;
+  };
+  d.say=function(){var m=s.s1*2+s.s0;return s.why||'s_1 s_0 = '+s.s1+' '+s.s0+' → the next clock edge will do: <b>'+NAME[m]+'</b>.'};
+  d.goals([
+    {t:'Load 1011 (s_1 s_0 = 1 1, then clock).',ok:function(){return s.step>=1}},
+    {t:'Shift it right once with serial in = 0. You get 0101.',ok:function(){return s.step>=2}},
+    {t:'Shift it left once with serial in = 1. You get 1011 back.',ok:function(){return s.step>=3}}
+  ]);
+};
+
+/* ================================================================ ring counter and Johnson counter */
+DEMOS.ringjohnson=function(d){
+  var s=d.state({mode:'ring',q:[1,0,0,0],hist:['1000'],first:'1000',n:0,why:'',flag:{}});
+  d.title('Ring counter and Johnson counter');
+  function start(m){s.q=m==='ring'?[1,0,0,0]:[0,0,0,0];s.first=s.q.join('');s.hist=[s.first];s.n=0;s.why=''}
+  d.pick('mode',[['ring','Ring (feed back E)'],['johnson',"Johnson (feed back E')"]],start);
+  d.btn('Clock edge',function(){var e=s.q[3],inb=s.mode==='ring'?e:1-e;s.q=[inb].concat(s.q.slice(0,3));s.n++;
+    var now=s.q.join(''),back=now===s.first;s.hist.push(now);if(s.hist.length>8)s.hist.shift();
+    if(back&&s.n===(s.mode==='ring'?4:8))s.flag[s.mode]=1;if(s.mode==='johnson'&&now==='0111')s.flag.j7=1;
+    s.why=(s.mode==='ring'?'E was '+e+', so '+e+' went round into A.':"E was "+e+", so its inverse <b>"+inb+'</b> went into A.')
+      +(back?' <b>Back at the start after '+s.n+' clocks</b>: 4 flip-flops give '+s.n+' states.':'')});
+  d.draw=function(){
+    var g=d.G(560,250,'Ring and Johnson counters'),i,nm=['A','B','C','E'],J=s.mode==='johnson',fb=J?1-s.q[3]:s.q[3];
+    for(i=0;i<4;i++){var x=130+100*i;cell(g,x,70,s.q[i],{name:nm[i]});if(i)g.arrow([[x-100+30,70],[x-30,70]],s.q[i-1])}
+    /* feedback from E round to A */
+    g.line([[458,70],[500,70],[500,142],[J?340:60,142]],s.q[3]);
+    if(J){ /* inverter pointing left on the way back */
+      g.add('<path d="M340,127 L310,142 L340,157 Z" class="gate"/>');g.circle(305.5,142,4.5,{cls:'gate'});
+      g.line([[301,142],[60,142]],fb);g.text(322,178,"E'",{cls:'t s b'})}
+    g.arrow([[60,142],[60,70],[98,70]],fb);
+    g.text(20,212,'states so far:',{a:'start',cls:'t s m'});
+    for(i=0;i<s.hist.length;i++){g.text(152+54*i,212,s.hist[i],{cls:'t s'+(i===s.hist.length-1?' b c':'')});if(i)g.text(125+54*i,212,'→',{cls:'t s m'})}
+    g.text(20,238,J?'Johnson: k flip-flops give 2k states. It fills with 1s, then with 0s.':'Ring: one 1 goes round and round. n flip-flops give n states.',{a:'start',cls:'it'});
+    return g;
+  };
+  d.say=function(){return s.why||(s.mode==='ring'?'A shift register joined into a circle, holding a single 1. Press Clock edge.':'Same circle, but the <b>inverse</b> of E is fed back. It starts at 0000.')};
+  d.goals([
+    {t:'Ring: clock until it is back at 1000. How many states?',ok:function(){return s.flag.ring}},
+    {t:'Johnson: clock until it is back at 0000. How many states now?',ok:function(){return s.flag.johnson}},
+    {t:'Johnson: stop on 0111. Which two bits tell it apart from the other states?',ok:function(){return s.mode==='johnson'&&s.q.join('')==='0111'}}
+  ]);
+};
+})();

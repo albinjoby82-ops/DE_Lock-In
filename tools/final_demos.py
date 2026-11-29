@@ -46,3 +46,50 @@ first("f3",
 first("f4",
       lead("Design questions run backwards. You know the change in Q you <b>want</b>. You need the inputs that cause it."),
       slot("excite"))
+
+# ------------------------------------------------------------------ 4 · clocked circuits
+first("s1",
+      lead("Analysis means <b>playing the circuit by hand</b>. For each state and input: work out the equations, then clock."),
+      slot("analyse", m="an2"))
+first("s2",
+      lead("A sequence detector walks from state to state as the bits arrive. Each state <b>remembers how much of the pattern it has so far</b>."),
+      slot("fsm", m="mealy1001"))
+first("s3",
+      lead("Step 3 is where the marks are: turn each <b>state-table row</b> into flip-flop inputs."),
+      slot("excrow", m="det"))
+first("s4",
+      lead("Moore: the output belongs to the <b>state</b>, not the arrow. So it needs one more state that means “found it”."),
+      slot("fsm", m="moore1001"))
+first("s5",
+      lead("The diagram, the table and the equations are <b>the same machine</b>. Watch all three move together."),
+      slot("analyse", m="ones3"))
+
+# ------------------------------------------------------------------ 5 · counters
+first("k1",
+      lead("A synchronous counter is a state table with <b>no input</b>: the next state is just the next number. First turn each row into J and K."),
+      slot("excrow", m="cnt"),
+      lead("Here is the finished circuit. Every J and K is worked out from the state <b>now</b>, then all three flip-flops clock together."),
+      slot("counter"))
+first("k2",
+      lead("A ripple counter is a <b>chain of toggling flip-flops</b>. Only the first one gets the clock. Each one clocks the next."),
+      slot("ripple"))
+first("k3",
+      lead("A BCD counter counts <b>0 to 9</b>, then starts again. It is a ripple counter with two flip-flops held back."),
+      slot("bcd"))
+
+# ------------------------------------------------------------------ 6 · registers
+first("r1",
+      lead("A register is a row of flip-flops that stores <b>one word</b>. Load decides when new data gets in."),
+      slot("regload"))
+first("r2",
+      lead("Chain the flip-flops and <b>every clock edge moves every bit one place</b>."),
+      slot("shiftreg"))
+first("r3",
+      lead("A serial adder does <b>long addition</b>: one column per clock, right-hand column first, with one flip-flop to hold the carry."),
+      slot("serialadd"))
+first("r4",
+      lead("One register, four jobs. Two select lines choose what <b>every</b> flip-flop loads on the next edge."),
+      slot("universal"))
+first("r5",
+      lead("Join a shift register into a circle and it becomes a counter. Feed back E for a <b>ring</b>, or E' for a <b>Johnson</b> counter."),
+      slot("ringjohnson"))
