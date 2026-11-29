@@ -25,5 +25,12 @@ window.MYNOTES = [
     '<mark>4. Both 0 → <b>0</b> · both 1 → <b>1</b> · copies $z$ (0 then 1) → <b>$z$</b> · opposite of $z$ (1 then 0) → <b>$z\'$</b></mark>',
     'Example: $F = \\Sigma m(1,2,6,7)$ $$I_0 = z,\\quad I_1 = z\',\\quad I_2 = 0,\\quad I_3 = 1$$',
     'The notes\' table writes $m_4$ for "F on row 4": same pairs, just side by side.'
+  ]},
+  {topic: 'SR latch', items: [
+    '<mark>Two NOR gates. Each gate\'s output is wired back into the other gate.</mark>',
+    '$$Q = (R + Q\')\' \\qquad Q\' = (S + Q)\'$$',
+    '<b>S</b> = set (make Q = 1)',
+    '<b>R</b> = reset (make Q = 0)',
+    '$Q\'$ = the opposite of Q'
   ]}
 ];
