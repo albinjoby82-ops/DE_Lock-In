@@ -10,9 +10,9 @@ var STORE = window.__demoStore = window.__demoStore || {};
 
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function r1(n){return Math.round(n*10)/10}
-var SUBRE=/_\{([^}]+)\}|_([0-9A-Za-z])/g;
-function fmtH(s){return String(s).replace(SUBRE,function(m,a,b){return '<sub>'+(a||b)+'</sub>'}).replace(/\^\+/g,'<sup>+</sup>')}
-function fmtS(s){return String(s).replace(SUBRE,function(m,a,b){return '<tspan dy="5" font-size="72%">'+(a||b)+'</tspan><tspan dy="-5">​</tspan>'}).replace(/\^\+/g,'<tspan dy="-7" font-size="72%">+</tspan><tspan dy="7">​</tspan>')}
+var SUBRE=/_\{([^}]+)\}|_([0-9A-Za-z])/g,SUPRE=/\^\{([^}]+)\}|\^([0-9A-Za-z+])/g;
+function fmtH(s){return String(s).replace(SUBRE,function(m,a,b){return '<sub>'+(a||b)+'</sub>'}).replace(SUPRE,function(m,a,b){return '<sup>'+(a||b)+'</sup>'})}
+function fmtS(s){return String(s).replace(SUBRE,function(m,a,b){return '<tspan dy="5" font-size="72%">'+(a||b)+'</tspan><tspan dy="-5">​</tspan>'}).replace(SUPRE,function(m,a,b){return '<tspan dy="-7" font-size="72%">'+(a||b)+'</tspan><tspan dy="7">​</tspan>'})}
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function bits(n,w){var s=n.toString(2);while(s.length<w)s='0'+s;return s}
@@ -65,7 +65,7 @@ G.prototype.wave=function(x,y,sw,h,arr,label,o){o=o||{};var pts=[],i,yy;
   if(pts.length)this.line(pts,undefined,{cls:'wv'+(o.cls?' '+o.cls:'')});
   return this};
 G.prototype.html=function(){
-  return '<svg viewBox="0 0 '+this.w+' '+this.h+'" role="img" aria-label="'+esc(this.title)+'" style="max-width:'+Math.round(this.maxw||this.w*1.15)+'px">'+this.p.join('')+'</svg>'};
+  return '<svg viewBox="0 0 '+this.w+' '+this.h+'" role="img" aria-label="'+esc(this.title)+'" style="max-width:'+Math.round(this.maxw||this.w*1.15)+'px;--mw:'+Math.round(this.w*0.8)+'px">'+this.p.join('')+'</svg>'};
 
 /* ------------------------------------------------------------------ one demo on the page */
 function Ctx(root,store,cfg){
@@ -138,6 +138,7 @@ var css=''
 +'.demo svg .box{fill:#fff;stroke:#111;stroke-width:1.7}'
 +'.demo svg .box.tint{fill:var(--ct)}.demo svg .box.cur{fill:var(--ct);stroke:var(--c);stroke-width:3}.demo svg .box.soft{stroke:#bbb;stroke-width:1}.demo svg .box.none{stroke:none;fill:none}.demo svg .box.fillc{fill:var(--c);stroke:var(--c)}.demo svg .box.dashb{stroke-dasharray:5 4;stroke:#999}'
 +'.demo svg .hl{fill:var(--ct);stroke:none}.demo svg .hl2{fill:#fff7d6;stroke:none}'
++'.demo svg .ring{fill:none;stroke:var(--c);stroke-width:2}'
 +'.demo svg .gate{fill:#fff;stroke:#111;stroke-width:1.7}.demo svg .gate.on{stroke:var(--c);stroke-width:2.6;fill:var(--ct)}.demo svg .gate.off{stroke:#111}'
 +'.demo svg .vb{fill:#fff;stroke:#111;stroke-width:1.5}.demo svg .vb.on{fill:var(--ct);stroke:var(--c);stroke-width:2.6}'
 +'.demo svg .tap{cursor:pointer}.demo svg .tap:hover{stroke:var(--c)}.demo svg [data-act]:focus-visible{outline:2px solid var(--c);outline-offset:2px}'
@@ -163,7 +164,7 @@ var css=''
 +'.demo .goals li:before{content:"";position:absolute;left:1px;top:.42em;width:.8em;height:.8em;border:1.5px solid #888;background:#fff}'
 +'.demo .goals li.ok:before{content:"✓";border:0;background:none;top:0;left:0;color:var(--ok);font-weight:700}'
 +'.demo .goals li.ok{color:#555}'
-+'@media (max-width:880px){.demo{margin-left:-10px;margin-right:-10px;padding:8px 10px 12px}.demo svg{min-width:450px}.demo .stage{text-align:left}.demo .tb{min-width:84px}}'
++'@media (max-width:880px){.demo{margin-left:-10px;margin-right:-10px;padding:8px 10px 12px}.demo svg{min-width:var(--mw,450px)}.demo .stage{text-align:left}.demo .tb{min-width:84px}}'
 +'.dlead{font-size:20px;margin:4px 0 0}'
 +'.dnext{font-weight:700;color:var(--acc);border-top:1px solid var(--hair);padding-top:10px;margin-top:18px}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);

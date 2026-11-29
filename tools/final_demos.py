@@ -93,3 +93,34 @@ first("r4",
 first("r5",
       lead("Join a shift register into a circle and it becomes a counter. Feed back E for a <b>ring</b>, or E' for a <b>Johnson</b> counter."),
       slot("ringjohnson"))
+
+# ------------------------------------------------------------------ 7 · asynchronous logic
+first("y1",
+      lead("No clock here. The circuit keeps moving <b>by itself</b> until what comes out of the loop (Y) equals what goes back in (y)."),
+      slot("asyncwalk", m="osc"))
+first("y2",
+      lead("Two feedback loops → two state bits → <b>four rows</b>. You read the table the same way."),
+      slot("asyncwalk", m="two"))
+first("y3",
+      lead("A flow table is a transition table with <b>letters instead of bits</b>. Give the letters bits and it becomes a K-map."),
+      slot("asyncwalk", m="flow"))
+first("y4",
+      lead("A race: the table asks for <b>two</b> state bits to change, but one of them always gets there first."),
+      slot("race"))
+first("y5",
+      lead("A hazard is a <b>short wrong blip</b> on an output. It happens because one path through the gates is slower than another."),
+      slot("hazard"))
+
+# ------------------------------------------------------------------ 8 · memory, programmable logic, transistors
+first("m1",
+      lead("Memory is a grid of stored bits. The address picks <b>one row</b>: one word."),
+      slot("ram"))
+first("m2",
+      lead("A ROM is a decoder plus OR gates. Where a word line is <b>linked</b> to an output, that bit is a 1."),
+      slot("rom"))
+first("m3",
+      lead("PROM, PAL and PLA are the same picture. The only difference is <b>which array you may program</b>."),
+      slot("pla"))
+first("m4",
+      lead("A transistor is a switch. NMOS closes on a <b>1</b>. PMOS closes on a <b>0</b>. A CMOS gate uses both."),
+      slot("cmos"))

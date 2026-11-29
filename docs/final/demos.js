@@ -10,9 +10,9 @@ var STORE = window.__demoStore = window.__demoStore || {};
 
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function r1(n){return Math.round(n*10)/10}
-var SUBRE=/_\{([^}]+)\}|_([0-9A-Za-z])/g;
-function fmtH(s){return String(s).replace(SUBRE,function(m,a,b){return '<sub>'+(a||b)+'</sub>'}).replace(/\^\+/g,'<sup>+</sup>')}
-function fmtS(s){return String(s).replace(SUBRE,function(m,a,b){return '<tspan dy="5" font-size="72%">'+(a||b)+'</tspan><tspan dy="-5">​</tspan>'}).replace(/\^\+/g,'<tspan dy="-7" font-size="72%">+</tspan><tspan dy="7">​</tspan>')}
+var SUBRE=/_\{([^}]+)\}|_([0-9A-Za-z])/g,SUPRE=/\^\{([^}]+)\}|\^([0-9A-Za-z+])/g;
+function fmtH(s){return String(s).replace(SUBRE,function(m,a,b){return '<sub>'+(a||b)+'</sub>'}).replace(SUPRE,function(m,a,b){return '<sup>'+(a||b)+'</sup>'})}
+function fmtS(s){return String(s).replace(SUBRE,function(m,a,b){return '<tspan dy="5" font-size="72%">'+(a||b)+'</tspan><tspan dy="-5">​</tspan>'}).replace(SUPRE,function(m,a,b){return '<tspan dy="-7" font-size="72%">'+(a||b)+'</tspan><tspan dy="7">​</tspan>'})}
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function bits(n,w){var s=n.toString(2);while(s.length<w)s='0'+s;return s}
@@ -65,7 +65,7 @@ G.prototype.wave=function(x,y,sw,h,arr,label,o){o=o||{};var pts=[],i,yy;
   if(pts.length)this.line(pts,undefined,{cls:'wv'+(o.cls?' '+o.cls:'')});
   return this};
 G.prototype.html=function(){
-  return '<svg viewBox="0 0 '+this.w+' '+this.h+'" role="img" aria-label="'+esc(this.title)+'" style="max-width:'+Math.round(this.maxw||this.w*1.15)+'px">'+this.p.join('')+'</svg>'};
+  return '<svg viewBox="0 0 '+this.w+' '+this.h+'" role="img" aria-label="'+esc(this.title)+'" style="max-width:'+Math.round(this.maxw||this.w*1.15)+'px;--mw:'+Math.round(this.w*0.8)+'px">'+this.p.join('')+'</svg>'};
 
 /* ------------------------------------------------------------------ one demo on the page */
 function Ctx(root,store,cfg){
@@ -138,6 +138,7 @@ var css=''
 +'.demo svg .box{fill:#fff;stroke:#111;stroke-width:1.7}'
 +'.demo svg .box.tint{fill:var(--ct)}.demo svg .box.cur{fill:var(--ct);stroke:var(--c);stroke-width:3}.demo svg .box.soft{stroke:#bbb;stroke-width:1}.demo svg .box.none{stroke:none;fill:none}.demo svg .box.fillc{fill:var(--c);stroke:var(--c)}.demo svg .box.dashb{stroke-dasharray:5 4;stroke:#999}'
 +'.demo svg .hl{fill:var(--ct);stroke:none}.demo svg .hl2{fill:#fff7d6;stroke:none}'
++'.demo svg .ring{fill:none;stroke:var(--c);stroke-width:2}'
 +'.demo svg .gate{fill:#fff;stroke:#111;stroke-width:1.7}.demo svg .gate.on{stroke:var(--c);stroke-width:2.6;fill:var(--ct)}.demo svg .gate.off{stroke:#111}'
 +'.demo svg .vb{fill:#fff;stroke:#111;stroke-width:1.5}.demo svg .vb.on{fill:var(--ct);stroke:var(--c);stroke-width:2.6}'
 +'.demo svg .tap{cursor:pointer}.demo svg .tap:hover{stroke:var(--c)}.demo svg [data-act]:focus-visible{outline:2px solid var(--c);outline-offset:2px}'
@@ -163,7 +164,7 @@ var css=''
 +'.demo .goals li:before{content:"";position:absolute;left:1px;top:.42em;width:.8em;height:.8em;border:1.5px solid #888;background:#fff}'
 +'.demo .goals li.ok:before{content:"✓";border:0;background:none;top:0;left:0;color:var(--ok);font-weight:700}'
 +'.demo .goals li.ok{color:#555}'
-+'@media (max-width:880px){.demo{margin-left:-10px;margin-right:-10px;padding:8px 10px 12px}.demo svg{min-width:450px}.demo .stage{text-align:left}.demo .tb{min-width:84px}}'
++'@media (max-width:880px){.demo{margin-left:-10px;margin-right:-10px;padding:8px 10px 12px}.demo svg{min-width:var(--mw,450px)}.demo .stage{text-align:left}.demo .tb{min-width:84px}}'
 +'.dlead{font-size:20px;margin:4px 0 0}'
 +'.dnext{font-weight:700;color:var(--acc);border-top:1px solid var(--hair);padding-top:10px;margin-top:18px}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -972,6 +973,333 @@ DEMOS.ringjohnson=function(d){
     {t:'Ring: clock until it is back at 1000. How many states?',ok:function(){return s.flag.ring}},
     {t:'Johnson: clock until it is back at 0000. How many states now?',ok:function(){return s.flag.johnson}},
     {t:'Johnson: stop on 0111. Which two bits tell it apart from the other states?',ok:function(){return s.mode==='johnson'&&s.q.join('')==='0111'}}
+  ]);
+};
+})();
+/* 7 Asynchronous logic */
+(function(){
+'use strict';
+var K=window.__demoKit,DEMOS=K.DEMOS;
+var G2=['00','01','11','10'];
+
+/* ================================================================ walk around a transition table */
+var TT={
+  osc:{title:"Transition table of Y = AB + Ay'",inputs:['A','B'],vars:['y'],Y:["AB + Ay'"],show:["Y = AB + Ay'"],
+    goals:function(s,a){return [
+      {t:'Make B = 1, then A = 1. Press Step until it is stable. Which row?',ok:function(){return a.col()==='11'&&s.row==='1'}},
+      {t:'Now make B = 0 and press Step a few times. What does y do?',ok:function(){return s.flag.osc}},
+      {t:'That column has no circle. Get back to a stable state.',ok:function(){return s.flag.osc&&a.stable()}}]}},
+  two:{title:'Two state variables: four rows',inputs:['x'],vars:['y1','y2'],Y:["xy1 + x'y2","xy1' + x'y2"],show:["Y_1 = xy_1 + x'y_2","Y_2 = xy_1' + x'y_2"],
+    goals:function(s,a){return [
+      {t:'Change x to 1 and step until it is stable. It settles in row 01.',ok:function(){return a.col()==='1'&&s.row==='01'}},
+      {t:'Change x back to 0 and step. It settles in 11, not where it started.',ok:function(){return a.col()==='0'&&s.row==='11'}},
+      {t:'Keep going until it is back in row 00.',ok:function(){return s.row==='00'&&a.stable()}}]}},
+  flow:{title:'Flow table → transition table → Y',inputs:['x1','x2'],vars:['y'],Y:["x1y + x1x2'"],z:'x1x2y',show:["Y = x_1y + x_1x_2'","z = x_1x_2y"],letters:{'0':'a','1':'b'},
+    goals:function(s,a){return [
+      {t:'Make x_1 = 1 and step. The circuit moves from state a to state b.',ok:function(){return s.row==='1'&&a.stable()}},
+      {t:'Now make x_2 = 1 as well. The output z turns 1.',ok:function(){return s.row==='1'&&a.col()==='11'}},
+      {t:'Switch to binary (a = 0, b = 1). The same grid is now the K-map of Y.',ok:function(){return s.view==='bin'}}]}}
+};
+DEMOS.asyncwalk=function(d){
+  var T=TT[d.cfg.m],ni=T.inputs.length,nv=T.vars.length,cols=ni===2?G2:['0','1'],rows=nv===2?G2:['0','1'];
+  var init={row:rows[0],i0:0,i1:0,last:null,steps:0,flag:{},view:T.letters?'let':'bin'},s=d.state(init);
+  d.title(T.title);
+  function col(){return ni===2?''+s.i0+s.i1:''+s.i0}
+  function env(r,c){var e={},k;for(k=0;k<ni;k++)e[T.inputs[k]]=+c.charAt(k);for(k=0;k<nv;k++)e[T.vars[k]]=+r.charAt(k);return e}
+  function entry(r,c){var e=env(r,c),o='',k;for(k=0;k<nv;k++)o+=K.sop(T.Y[k],e);return o}
+  function stable(){return entry(s.row,col())===s.row}
+  var api={col:col,stable:stable};
+  function moved(){s.steps=0;s.last={r:s.row,c:s.prevc};s.msg=''}
+  T.inputs.forEach(function(n,k){var key='i'+k;d.bit(key,K.sub(n),{after:function(was){var c=col();s.prevc=ni===2?(k===0?''+was+s.i1:''+s.i0+was):''+was;moved()}})});
+  d.btn('Step (one loop delay)',function(){var c=col(),e=entry(s.row,c);
+    if(e===s.row){s.msg='Already stable. Nothing moves until an input changes.';return}
+    s.last={r:s.row,c:c};s.row=e;s.steps++;s.msg='';if(s.steps>=3&&!stable())s.flag.osc=1});
+  if(T.letters)d.pick('view',[['let','Letters (flow table)'],['bin','Binary (transition table)']]);
+  function name(r){return s.view==='let'&&T.letters?T.letters[r]:r}
+  d.draw=function(){
+    var cw=ni===2?82:110,ch=44,x0=ni===2?170:200,y0=64+24*T.show.length,g=d.G(560,y0+ch*rows.length+52,T.title),i,j,c=col();
+    T.show.forEach(function(t,k){g.text(18,30+24*k,t,{a:'start',cls:'t'})});
+    g.text(x0-14,y0-16,(s.view==='let'&&T.letters?'state':T.vars.map(K.sub).join(''))+' \\ '+T.inputs.map(K.sub).join(''),{a:'end',cls:'t s m'});
+    for(j=0;j<cols.length;j++)g.text(x0+cw*j+cw/2,y0-16,cols[j],{cls:'t b'+(cols[j]===c?' c':'')});
+    for(i=0;i<rows.length;i++){g.text(x0-14,y0+ch*i+ch/2+6,name(rows[i]),{a:'end',cls:'t b'+(rows[i]===s.row?' c':'')});
+      for(j=0;j<cols.length;j++){var e=entry(rows[i],cols[j]),st=e===rows[i],cur=rows[i]===s.row&&cols[j]===c,cx=x0+cw*j+cw/2,cy=y0+ch*i+ch/2;
+        g.rect(x0+cw*j,y0+ch*i,cw,ch,{cls:'box'+(cur?' cur':'')});
+        var txt=name(e)+(T.z&&s.view==='let'?', '+K.sop(T.z,env(rows[i],cols[j])):'');
+        if(st)g.add('<rect x="'+(cx-22-(txt.length>2?8:0))+'" y="'+(cy-14)+'" width="'+(44+(txt.length>2?16:0))+'" height="28" rx="14" ry="14" class="ring"/>');
+        g.text(cx,cy+6,txt,{cls:'t'+(st?' b':'')})}}
+    /* the last move, as an arrow from cell to cell */
+    if(s.last&&s.last.c!=null){var a=[x0+cw*cols.indexOf(s.last.c)+cw/2,y0+ch*rows.indexOf(s.last.r)+ch/2],b=[x0+cw*cols.indexOf(c)+cw/2,y0+ch*rows.indexOf(s.row)+ch/2];
+      if(a[1]===b[1]&&a[0]!==b[0]){var sx=b[0]>a[0]?1:-1;g.arrow([[a[0]+sx*28,a[1]],[b[0]-sx*28,b[1]]],true)}
+      else if(a[1]!==b[1]){var sy=b[1]>a[1]?1:-1,ax=b[0]+cw/2-13;g.arrow([[ax,a[1]+sy*2],[ax,b[1]-sy*9]],true)}}
+    g.text(x0,y0+ch*rows.length+26,'circled = stable (the entry equals its own row)',{a:'start',cls:'it'});
+    if(s.view==='bin'&&T.letters)g.text(x0,y0+ch*rows.length+46,'rows y, columns x_1x_2, entries Y: group the 1s like any K-map',{a:'start',cls:'it'});
+    return g;
+  };
+  d.say=function(){if(s.msg)return s.msg;var c=col(),e=entry(s.row,c),nm=T.inputs.map(K.sub).join(' '),vn=T.vars.map(K.sub).join(''),YN=nv===2?'Y_1Y_2':'Y';
+    var head=nm+' = '+c.split('').join(' ')+', '+vn+' = '+s.row+'. The table gives '+YN+' = <b>'+e+'</b>. ';
+    if(e===s.row)return head+'It equals '+vn+', so this state is <b>stable</b>.'+(T.z?' Output z = <b>'+K.sop(T.z,env(s.row,c))+'</b>.':'');
+    if(s.flag.osc&&s.steps>=3)return head+'Still not stable. This column has <b>no circle</b>, so it never settles: it <b>oscillates</b>.';
+    return head+'It is different from '+vn+', so the state is <b>not stable</b>. Press Step: '+vn+' becomes '+e+'.'};
+  d.goals(T.goals(s,api));
+};
+
+/* ================================================================ races: which state variable changes first? */
+var RACE={
+  1:{name:'Example 1',col:{'00':'11','01':'01','11':'01','10':'11'}},
+  2:{name:'Example 2',col:{'00':'11','01':'11','11':'11','10':'10'}}
+};
+DEMOS.race=function(d){
+  var s=d.state({ex:1,path:null,who:'',ends:{1:{},2:{}}});
+  d.title('A race: two state variables must change at once');
+  d.pick('ex',[[1,'Example 1'],[2,'Example 2']],function(){s.path=null;s.who=''});
+  var ORD=[['y1','y_1 changes first','10'],['y2','y_2 changes first','01'],['both','Both together','11']];
+  ORD.forEach(function(o){d.btn(o[1],function(){var R=RACE[s.ex].col,p=['00',o[2]],r=o[2],n=0;
+    while(R[r]!==r&&n++<6){r=R[r];p.push(r)}
+    s.path=p;s.who=o[0];s.ends[s.ex][o[0]]=r},'plain')});
+  d.draw=function(){
+    var R=RACE[s.ex].col,g=d.G(560,300,'Transition table with a race'),x0=190,y0=70,cw=96,ch=44,i,j;
+    g.text(x0-14,y0-16,'y_1y_2 \\ x',{a:'end',cls:'t s m'});g.text(x0+cw/2,y0-16,'0',{cls:'t b'});g.text(x0+cw*1.5,y0-16,'1',{cls:'t b c'});
+    for(i=0;i<4;i++){var r=G2[i];g.text(x0-14,y0+ch*i+ch/2+6,r,{a:'end',cls:'t b'});
+      for(j=0;j<2;j++){var e=j?R[r]:(i===0?'00':''),st=e===r,cx=x0+cw*j+cw/2,cy=y0+ch*i+ch/2,k=s.path&&j===1?s.path.lastIndexOf(r):-1,end=s.path&&j===1&&r===s.path[s.path.length-1];
+        g.rect(x0+cw*j,y0+ch*i,cw,ch,{cls:'box'+(end?' cur':k>=0?' tint':'')});
+        if(st)g.add('<rect x="'+(cx-22)+'" y="'+(cy-14)+'" width="44" height="28" rx="14" ry="14" class="ring"/>');
+        g.text(cx,cy+6,e||'–',{cls:'t'+(st?' b':'')+(e?'':' m')});
+        if(k>0)g.text(x0+cw*j+cw-12,y0+ch*i+16,k,{cls:'t s c',size:13})}}
+    if(s.path)g.arrow([[x0+cw/2+26,y0+ch/2],[x0+cw+20,y0+ch/2]],true);
+    g.text(x0+2*cw+16,y0+16,'start: stable in 00',{a:'start',cls:'it'});g.text(x0+2*cw+16,y0+38,'with x = 0.',{a:'start',cls:'it'});
+    g.text(x0+2*cw+16,y0+66,'Then x → 1 and the',{a:'start',cls:'it'});g.text(x0+2*cw+16,y0+88,'table asks for 11:',{a:'start',cls:'it'});g.text(x0+2*cw+16,y0+110,'both bits must flip.',{a:'start',cls:'it'});
+    var en=s.ends[s.ex],yy=y0+ch*4+30;
+    g.text(20,yy,'ends in:',{a:'start',cls:'t s m'});
+    ORD.forEach(function(o,q){g.text(110+150*q,yy,o[1].replace(' changes','').replace('Both together','both')+': '+(en[o[0]]||'?'),{a:'start',cls:'t s'+(en[o[0]]?' b':' m')})});
+    return g;
+  };
+  d.say=function(){if(!s.path)return 'Both y_1 and y_2 have to change. They never switch at exactly the same moment. Pick which one is faster.';
+    var en=s.ends[s.ex],v=[],k,same=true;for(k in en)v.push(en[k]);for(k=1;k<v.length;k++)if(v[k]!==v[0])same=false;
+    var t=s.path.join(' → ')+'. It ends in <b>'+s.path[s.path.length-1]+'</b>.';
+    if(v.length<2)return t+' Now try another order.';
+    return t+(same?(v.length===3?' All three orders end in the same state: a <b>non-critical</b> race. Harmless.':' Same end so far. Try the last order.'):' Different orders end in <b>different states</b>: a <b>critical</b> race. It must be removed.')};
+  function count(e){var n=0,k;for(k in e)n++;return n}
+  d.goals([
+    {t:'Example 1: try all three orders. Is the end state always the same?',ok:function(){return count(s.ends[1])===3}},
+    {t:'Example 2: find two orders that end in different states.',ok:function(){var e=s.ends[2],v=[],k;for(k in e)v.push(e[k]);return v.length>=2&&v.some(function(x){return x!==v[0]})}}
+  ]);
+};
+
+/* ================================================================ static-1 hazard, one gate delay at a time */
+DEMOS.hazard=function(d){
+  var N=15,s=d.state({x:1,inv:0,a1:1,a2:0,f:1,extra:0,msg:'',tr:{x:[1,1],inv:[0,0],a1:[1,1],a2:[0,0],f:[1,1]},flag:{},run:0});
+  d.title("Static-1 hazard in F = XY + X'Z (with Y = Z = 1)");
+  function push(){var t=s.tr,k;['x','inv','a1','a2','f'].forEach(function(n){t[n].push(s[n]);if(t[n].length>N)t[n].shift()})}
+  d.bit('x','X',{after:function(was){s.msg='X changed to '+s.x+'. The gates have not reacted yet. Press <b>Step</b> to let one gate delay pass.';s.run=1;s.dip=0}});
+  d.btn('Step: one gate delay',function(){
+    var ni=1-s.x,n1=s.x,n2=s.inv,nf=(s.a1||s.a2||s.extra)?1:0,ch=[];
+    if(ni!==s.inv)ch.push("X' → "+ni);if(n1!==s.a1)ch.push('XY → '+n1);if(n2!==s.a2)ch.push("X'Z → "+n2);if(nf!==s.f)ch.push('F → '+nf);
+    var bothOff=!s.a1&&!s.a2;
+    s.inv=ni;s.a1=n1;s.a2=n2;s.f=nf;push();
+    if(!ch.length){s.msg='Nothing changed: the circuit has <b>settled</b>. F = '+s.f+'.'+(s.run&&s.dip?' F dipped to 0 on the way. That dip is the hazard.':'');s.run=0;return}
+    s.msg=ch.join(' · ')+'. ';
+    if(nf===0){s.dip=1;s.flag.glitch=1;s.msg+="Both AND gates were 0 for a moment (X' was late), so <b>F dips to 0</b>. That is the glitch."}
+    else if(bothOff&&s.extra){s.flag.safe=1;s.msg+='Both AND gates were 0 for a moment, but <b>YZ is still 1</b>, so F stays 1.'}
+    else if(n1===0&&ni===1)s.msg+="XY switched off at once. X' has only just become 1, so X'Z is still 0.";
+    else if(nf===1&&s.dip&&ch.length===1)s.msg+="X'Z has caught up, so F is back to 1."});
+  d.bit('extra','Extra gate YZ',{after:function(){s.msg=s.extra?'Added the gate YZ. It is 1 the whole time X changes, so it covers the gap.':'Removed the extra gate.';if(s.extra)s.f=1}});
+  d.draw=function(){
+    var g=d.G(560,426,'AND-OR circuit with an inverter, and its timing'),t=s.tr,j;
+    g.text(24,72,'X',{cls:'t b'});g.val(58,66,s.x);
+    var a1=g.gate('AND',300,50,2,48,{on:s.a1}),nt=g.gate('NOT',156,151,1,30),a2=g.gate('AND',300,142,2,48,{on:s.a2});
+    var or=g.gate('OR',430,72,s.extra?3:2,s.extra?96:78,{on:s.f});
+    g.line([[77,66],[300,66]],s.x);g.dot(118,66,s.x);g.line([[118,66],[118,166],[156,166]],s.x);
+    g.line([nt.out,[240,166],[240,158],[300,158]],s.inv);g.text(214,150,"X' = "+s.inv,{cls:'t s'+(s.inv?' c':'')});
+    g.text(262,88,'Y = 1',{a:'end',cls:'t s'});g.line([[268,82],[300,82]],1);
+    g.text(262,180,'Z = 1',{a:'end',cls:'t s'});g.line([[268,174],[300,174]],1);
+    g.wire(a1.out,or.ins[0],388,s.a1);g.text(322,79,'XY',{cls:'t s'+(s.a1?' c b':''),size:13});
+    g.wire(a2.out,or.ins[1],s.extra?400:388,s.a2);g.text(322,171,"X'Z",{cls:'t s'+(s.a2?' c b':''),size:13});
+    if(s.extra){var a3=g.gate('AND',300,212,2,44,{on:1});g.text(262,227,'Y',{a:'end',cls:'t s'});g.text(262,249,'Z',{a:'end',cls:'t s'});
+      g.line([[268,a3.ins[0][1]],a3.ins[0]],1);g.line([[268,a3.ins[1][1]],a3.ins[1]],1);g.wire(a3.out,or.ins[2],412,1);g.text(322,239,'YZ',{cls:'t s c b',size:13})}
+    else g.text(300,240,'(no third gate)',{a:'start',cls:'it'});
+    g.line([or.out,[506,or.out[1]]],s.f);g.val(530,or.out[1],s.f,{w:54,h:36,txt:'F = '+s.f});
+    [['X',t.x,'k'],["X'",t.inv,'k'],['XY',t.a1,'k'],["X'Z",t.a2,'k'],['F',t.f,'']].forEach(function(r,j){g.wave(110,286+28*j,28,18,r[1],r[0],{slots:N,cls:r[2]})});
+    g.text(530,274,'one slot = one gate delay',{a:'end',cls:'it'});
+    return g;
+  };
+  d.say=function(){return s.msg||'F should stay 1 when X changes (Y = Z = 1). Flip X to 0, then press Step to watch the change travel through the gates.'};
+  d.goals([
+    {t:'Flip X to 0 and step until it settles. Did F stay at 1 the whole time?',ok:function(){return s.flag.glitch&&!s.run}},
+    {t:'Turn on the extra gate YZ. Set X back to 1 and let it settle.',ok:function(){return s.extra&&s.x===1&&!s.run&&s.a1===1&&s.inv===0}},
+    {t:'Flip X to 0 again and step. This time F never dips.',ok:function(){return s.flag.safe&&!s.run}}
+  ]);
+};
+})();
+/* 8 Memory, programmable logic, transistors */
+(function(){
+'use strict';
+var K=window.__demoKit,DEMOS=K.DEMOS;
+
+/* address inputs + a 2-to-4 decoder; returns the y of each word line */
+function decoder2(g,a1,a0,ys){
+  var top=ys[0]-26,bot=ys[3]+26,sel=a1*2+a0,i;
+  g.text(22,ys[1]+6,'A_1',{cls:'t b s'});g.val(58,ys[1],a1,{w:34,h:30});g.line([[75,ys[1]],[100,ys[1]]],a1);
+  g.text(22,ys[2]+6,'A_0',{cls:'t b s'});g.val(58,ys[2],a0,{w:34,h:30});g.line([[75,ys[2]],[100,ys[2]]],a0);
+  g.rect(100,top,78,bot-top,{cls:'box'});g.text(132,(top+bot)/2-4,'2-to-4',{cls:'t s b'});g.text(132,(top+bot)/2+14,'decoder',{cls:'t s m',size:13});
+  for(i=0;i<4;i++)g.text(168,ys[i]+5,i,{cls:'t s m'});
+  return sel;
+}
+
+/* ================================================================ a 4 x 3 RAM */
+DEMOS.ram=function(d){
+  var s=d.state({a1:0,a0:0,din:[1,0,1],mem:[[0,1,1],[1,0,0],[0,0,0],[0,1,0]],why:'',flag:{}});
+  d.title('A 4 × 3 RAM: 4 words of 3 bits');
+  function sel(){return s.a1*2+s.a0}
+  function moved(){s.why='';if(s.flag.w3&&sel()!==3)s.flag.away=1;if(s.flag.away&&sel()===3&&s.mem[3].join('')==='101')s.flag.back=1}
+  d.bit('a1','A_1',{after:moved});d.bit('a0','A_0',{after:moved});
+  d.btn('Write data in → this word',function(){var k=sel();s.mem[k]=s.din.slice();if(k===3&&s.din.join('')==='101')s.flag.w3=1;
+    s.why='<b>Write:</b> data in ('+s.din.join('')+') is stored in word '+k+'. The other three words are untouched.'});
+  d.hint('Tap a data-in bit to flip it.');
+  d.acts.din=function(k){s.din[+k]^=1};
+  d.draw=function(){
+    var g=d.G(560,310,'4 by 3 RAM'),ys=[84,128,172,216],cx=[290,360,430],i,j,k=decoder2(g,s.a1,s.a0,ys);
+    g.text(232,34,'data in',{a:'end',cls:'t s m'});g.text(232,278,'data out',{a:'end',cls:'t s m'});
+    for(j=0;j<3;j++){g.val(cx[j],28,s.din[j],{w:36,h:30,act:'din:'+j,label:'data in bit'});g.line([[cx[j],43],[cx[j],58]],undefined,{cls:'faint'});
+      g.line([[cx[j],236],[cx[j],256]],s.mem[k][j]);g.val(cx[j],272,s.mem[k][j],{w:36,h:30})}
+    for(i=0;i<4;i++){var on=i===k;
+      g.line([[178,ys[i]],[cx[0]-26,ys[i]]],on);g.text(214,ys[i]-8,'word '+i,{cls:'t s'+(on?' c':' m'),size:13});
+      if(on)g.rect(cx[0]-30,ys[i]-19,cx[2]-cx[0]+60,38,{cls:'hl'});
+      for(j=0;j<3;j++){g.rect(cx[j]-22,ys[i]-15,44,30,{cls:'box'+(on?' cur':'')});g.text(cx[j],ys[i]+6,s.mem[i][j],{cls:'t b'+(s.mem[i][j]?' c':'')})}}
+    g.text(478,ys[1]+4,'k address lines',{a:'start',cls:'it',size:13});g.text(478,ys[1]+22,'pick one of',{a:'start',cls:'it',size:13});g.text(478,ys[1]+40,'2^k words',{a:'start',cls:'it',size:13});
+    return g;
+  };
+  d.say=function(){var k=sel();return s.why||'Address '+s.a1+' '+s.a0+' → the decoder turns on <b>word line '+k+'</b>. <b>Read:</b> that word appears on data out: <b>'+s.mem[k].join('')+'</b>.'};
+  d.goals([
+    {t:'Write 101 into word 3 (address 1 1).',ok:function(){return s.flag.w3}},
+    {t:'Go to another address, then come back to word 3. Is 101 still there?',ok:function(){return s.flag.back}},
+    {t:'Write 110 into word 0.',ok:function(){return s.mem[0].join('')==='110'}}
+  ]);
+};
+
+/* ================================================================ ROM = decoder + OR gates + links */
+DEMOS.rom=function(d){
+  var s=d.state({a1:0,a0:0,link:[[0,1,1],[1,0,0],[1,0,1],[0,1,0]],seen:{0:1}});
+  d.title('A 4 × 3 ROM: decoder + links + OR gates');
+  function sel(){return s.a1*2+s.a0}
+  function mark(){s.seen[sel()]=1}
+  d.bit('a1','A_1',{after:mark});d.bit('a0','A_0',{after:mark});d.hint('Tap a crossing to make or break that link (programming the ROM).');
+  d.acts.link=function(i,j){s.link[+i][+j]^=1};
+  d.draw=function(){
+    var g=d.G(560,330,'ROM as decoder, links and OR gates'),ys=[70,112,154,196],cx=[290,360,430],i,j,k=decoder2(g,s.a1,s.a0,ys);
+    for(j=0;j<3;j++){var o=s.link[k][j];
+      g.line([[cx[j],50],[cx[j],236]],o);g.rect(cx[j]-20,236,40,24,{cls:'box'+(o?' cur':'')});g.text(cx[j],254,'OR',{cls:'t s',size:13});
+      g.line([[cx[j],260],[cx[j],276]],o);g.val(cx[j],292,o,{w:58,h:30,txt:'F_'+(2-j)+' = '+o})}
+    for(i=0;i<4;i++){var on=i===k;g.line([[178,ys[i]],[cx[2]+34,ys[i]]],on);g.text(214,ys[i]-8,'word '+i,{cls:'t s'+(on?' c':' m'),size:13});
+      for(j=0;j<3;j++)g.circle(cx[j],ys[i],9,{cls:(s.link[i][j]?'box fillc':'box dashb')+' tap',act:'link:'+i+':'+j,label:'link word '+i+' to output '+(2-j)})}
+    g.text(478,ys[1]+26,'filled = linked',{a:'start',cls:'it',size:13});g.text(478,ys[1]+44,'= a stored 1',{a:'start',cls:'it',size:13});
+    g.text(20,322,'stored words: '+s.link.map(function(w,i){return K.bits(i,2)+' → '+w.join('')}).join('   ·   '),{a:'start',cls:'it'});
+    return g;
+  };
+  d.say=function(){var k=sel(),w=s.link[k],on=[];w.forEach(function(v,j){if(v)on.push('F_'+(2-j))});
+    return 'Address '+s.a1+' '+s.a0+' → word line '+k+' is on. It is linked to '+(on.length?on.join(' and '):'nothing')+', so the output is <b>'+w.join('')+'</b>.'};
+  d.goals([
+    {t:'Read all four addresses. A ROM is a stored truth table.',ok:function(){return s.seen[0]&&s.seen[1]&&s.seen[2]&&s.seen[3]}},
+    {t:'Program it so that F_0 = A_1 XOR A_0.',ok:function(){return s.link.map(function(w){return w[2]}).join('')==='0110'}},
+    {t:'Program F_2 = A_1 AND A_0.',ok:function(){return s.link.map(function(w){return w[0]}).join('')==='0001'}}
+  ]);
+};
+
+/* ================================================================ PROM / PAL / PLA: which array can you program? */
+DEMOS.pla=function(d){
+  function blank(n,m){var a=[],i,j;for(i=0;i<n;i++){a.push([]);for(j=0;j<m;j++)a[i].push(0)}return a}
+  var MINT=[[0,1,0,1],[0,1,1,0],[1,0,0,1],[1,0,1,0]]; /* columns A, A', B, B' : A'B', A'B, AB', AB */
+  var s=d.state({dev:'PROM',a:0,b:0,
+    and:{PROM:MINT,PAL:blank(4,4),PLA:blank(4,4)},
+    or:{PROM:blank(4,2),PAL:[[1,0],[1,0],[0,1],[0,1]],PLA:blank(4,2)}});
+  d.title('PROM, PAL, PLA: an AND array feeding an OR array');
+  d.pick('dev',[['PROM','PROM'],['PAL','PAL'],['PLA','PLA']]);
+  d.bit('a','A');d.bit('b','B');
+  var LIT=['A',"A'",'B',"B'"];
+  function canAnd(){return s.dev!=='PROM'}function canOr(){return s.dev!=='PAL'}
+  d.acts.and=function(k,i){if(canAnd())s.and[s.dev][+k][+i]^=1};
+  d.acts.or=function(k,j){if(canOr())s.or[s.dev][+k][+j]^=1};
+  function prod(k,a,b){var r=s.and[s.dev][k],v=[a,1-a,b,1-b],any=false,i;for(i=0;i<4;i++)if(r[i]){any=true;if(!v[i])return 0}return any?1:0}
+  function term(k){var r=s.and[s.dev][k],t='',i;for(i=0;i<4;i++)if(r[i])t+=LIT[i];return t}
+  function out(j,a,b){for(var k=0;k<4;k++)if(s.or[s.dev][k][j]&&prod(k,a,b))return 1;return 0}
+  function truth(j){return ''+out(j,0,0)+out(j,0,1)+out(j,1,0)+out(j,1,1)}
+  function expr(j){var t=[],k;for(k=0;k<4;k++)if(s.or[s.dev][k][j]&&term(k))t.push(term(k));return t.length?t.join(' + '):'0'}
+  d.draw=function(){
+    var g=d.G(560,348,'AND array and OR array'),ix=[66,120,184,238],py=[98,142,186,230],ox=[428,500],v=[s.a,1-s.a,s.b,1-s.b],k,i,j;
+    g.text(152,20,'AND array'+(canAnd()?': yours to program':': fixed'),{cls:'t s b'+(canAnd()?' c':' m')});
+    g.text(464,20,'OR array'+(canOr()?': yours':': fixed'),{cls:'t s b'+(canOr()?' c':' m')});
+    for(i=0;i<4;i++){g.text(ix[i],46,LIT[i],{cls:'t s b'});g.text(ix[i],64,v[i],{cls:'t s'+(v[i]?' c b':' m')});g.line([[ix[i],72],[ix[i],252]],v[i])}
+    for(j=0;j<2;j++){var o=out(j,s.a,s.b);g.line([[ox[j],76],[ox[j],262]],o);g.rect(ox[j]-20,262,40,24,{cls:'box'+(o?' cur':'')});g.text(ox[j],280,'OR',{cls:'t s',size:13});
+      g.line([[ox[j],286],[ox[j],298]],o);g.val(ox[j],314,o,{w:60,h:30,txt:'F_'+(j+1)+' = '+o})}
+    for(k=0;k<4;k++){var p=prod(k,s.a,s.b),t=term(k);
+      g.line([[44,py[k]],[276,py[k]]],p);var ag=g.gate('AND',276,py[k]-15,1,30,{w:40,on:p});g.line([ag.out,[ox[1]+26,py[k]]],p);
+      g.text(366,py[k]-8,t||'not used',{cls:'t s'+(t?(p?' c b':''):' m'),size:13});
+      for(i=0;i<4;i++){var c=s.and[s.dev][k][i];
+        if(canAnd())g.circle(ix[i],py[k],8,{cls:(c?'box fillc':'box dashb')+' tap',act:'and:'+k+':'+i,label:'link '+LIT[i]+' to product line '+k});
+        else if(c)g.dot(ix[i],py[k])}
+      for(j=0;j<2;j++){var c2=s.or[s.dev][k][j];
+        if(canOr())g.circle(ox[j],py[k],8,{cls:(c2?'box fillc':'box dashb')+' tap',act:'or:'+k+':'+j,label:'link product line '+k+' to output '+(j+1)});
+        else if(c2)g.dot(ox[j],py[k])}}
+    g.text(20,326,'circle = a link you can tap',{a:'start',cls:'it'});g.text(20,344,'small dot = a fixed link',{a:'start',cls:'it'});
+    return g;
+  };
+  d.say=function(){var w={PROM:'the AND array is <b>fixed</b> (every minterm is already made). You program the <b>OR</b> array.',PAL:'you program the <b>AND</b> array. The OR array is fixed: two product lines per output.',PLA:'you program <b>both</b> arrays.'}[s.dev];
+    return '<b>'+s.dev+':</b> '+w+'<br>F_1 = '+expr(0)+' · F_2 = '+expr(1)};
+  d.goals([
+    {t:'PROM: tap OR links to make F_1 = A XOR B.',ok:function(){return s.dev==='PROM'&&truth(0)==='0110'}},
+    {t:'PAL: now only the AND array can be tapped. Make F_2 = A.',ok:function(){return s.dev==='PAL'&&truth(1)==='0011'}},
+    {t:'PLA: make F_1 = AB using one product line.',ok:function(){return s.dev==='PLA'&&truth(0)==='0001'}}
+  ]);
+};
+
+/* ================================================================ CMOS NOT / NAND / NOR */
+/* one MOS transistor, drawn vertically. type 'n' or 'p'. v = gate value. Returns its top and bottom terminals */
+function mos(g,x,y,type,v,label){
+  var on=type==='n'?v===1:v===0,c=on?true:false;
+  g.line([[x,y-24],[x,y-13],[x-8,y-13]],c);g.line([[x-8,y+13],[x,y+13],[x,y+24]],c);
+  g.line([[x-8,y-13],[x-8,y+13]],c,on?{}:{dash:1});
+  g.line([[x-15,y-11],[x-15,y+11]]);
+  if(type==='p'){g.circle(x-20,y,4.5,{cls:'box'});g.line([[x-24.5,y],[x-44,y]],v)}else g.line([[x-15,y],[x-44,y]],v);
+  g.text(x-50,y+6,label+' = '+v,{a:'end',cls:'t s'+(v?' c':'')});
+  g.text(x+10,y+5,on?'ON':'off',{a:'start',cls:'t s'+(on?' c b':' m'),size:13});
+  return {top:[x,y-24],bot:[x,y+24],on:on};
+}
+DEMOS.cmos=function(d){
+  var s=d.state({kind:'NOT',a:0,b:0,seen:{}});
+  d.title('CMOS gates: which transistors are on?');
+  d.pick('kind',[['NOT','NOT'],['NAND','NAND'],['NOR','NOR']]);
+  d.bit('a','A');var bB=d.bit('b','B');
+  function Y(){return s.kind==='NOT'?1-s.a:s.kind==='NAND'?1-(s.a&s.b):1-(s.a|s.b)}
+  d.draw=function(){
+    bB.style.display=s.kind==='NOT'?'none':'';
+    var g=d.G(560,340,'CMOS '+s.kind+' gate'),y=Y(),up=y===1,dn=y===0,X=290,p,n,pa,pb,na,nb;
+    if(s.kind==='NOT')s.seen[s.a]=1;
+    g.line([[190,30],[390,30]],up);g.text(400,36,'V_{DD} (logic 1)',{a:'start',cls:'t s m'});
+    g.line([[190,306],[390,306]],dn);g.text(400,312,'ground (logic 0)',{a:'start',cls:'t s m'});
+    g.text(30,84,'PMOS: on when',{cls:'t s m',size:13,a:'start'});g.text(30,102,'its gate is 0',{cls:'t s m',size:13,a:'start'});g.text(30,240,'NMOS: on when',{cls:'t s m',size:13,a:'start'});g.text(30,258,'its gate is 1',{cls:'t s m',size:13,a:'start'});
+    if(s.kind==='NOT'){
+      p=mos(g,X,100,'p',s.a,'A');n=mos(g,X,236,'n',s.a,'A');
+      g.line([[X,30],p.top],p.on);g.line([p.bot,[X,168]],p.on);g.line([[X,168],n.top],n.on);g.line([n.bot,[X,306]],n.on);
+    }else if(s.kind==='NAND'){
+      pa=mos(g,230,92,'p',s.a,'A');pb=mos(g,370,92,'p',s.b,'B');na=mos(g,X,204,'n',s.a,'A');nb=mos(g,X,262,'n',s.b,'B');
+      g.line([[230,30],pa.top],pa.on);g.line([[370,30],pb.top],pb.on);
+      g.line([pa.bot,[230,136],[X,136]],pa.on);g.line([pb.bot,[370,136],[X,136]],pb.on);g.line([[X,136],[X,168]],up);
+      g.line([[X,168],na.top],dn);g.line([na.bot,nb.top],dn);g.line([nb.bot,[X,306]],dn);
+    }else{
+      pa=mos(g,X,74,'p',s.a,'A');pb=mos(g,X,130,'p',s.b,'B');na=mos(g,230,244,'n',s.a,'A');nb=mos(g,370,244,'n',s.b,'B');
+      g.line([[X,30],pa.top],up);g.line([pa.bot,pb.top],up);g.line([pb.bot,[X,168]],up);
+      g.line([[X,168],[X,200]],dn);g.line([[X,200],[230,200],na.top],na.on);g.line([[X,200],[370,200],nb.top],nb.on);
+      g.line([na.bot,[230,288],[X,288]],na.on);g.line([nb.bot,[370,288],[X,288]],nb.on);g.line([[X,288],[X,306]],dn);
+    }
+    g.dot(X,168,y);g.line([[X,168],[452,168]],y);g.val(486,168,y,{w:64,h:36,txt:'Y = '+y});
+    return g;
+  };
+  d.say=function(){var y=Y(),ins=s.kind==='NOT'?'A = '+s.a:'A = '+s.a+', B = '+s.b;
+    var how={NOT:'',NAND:' NMOS are in <b>series</b> (both must be on). PMOS are in <b>parallel</b> (one is enough).',NOR:' PMOS are in <b>series</b> (both must be on). NMOS are in <b>parallel</b> (one is enough).'}[s.kind];
+    return ins+'. NMOS turns on with a 1, PMOS turns on with a 0.'+how+' Path to '+(y?'V_{DD}: yes':'ground: yes')+', so <b>Y = '+y+'</b>.'};
+  d.goals([
+    {t:'NOT: flip A both ways. Exactly one transistor is on each time.',ok:function(){return s.seen[0]&&s.seen[1]}},
+    {t:'NAND: find the only input that gives Y = 0.',ok:function(){return s.kind==='NAND'&&s.a===1&&s.b===1}},
+    {t:'NOR: find the only input that gives Y = 1.',ok:function(){return s.kind==='NOR'&&s.a===0&&s.b===0}}
   ]);
 };
 })();
