@@ -17,8 +17,9 @@ for f in glob.glob(os.path.join(OUT, "fig", "*.svg")):  # figures are all redraw
 sys.path.insert(0, HERE)
 import final_site as site  # noqa: E402
 import final_path_a, final_path_b, final_path_c, final_papers  # noqa: E402,F401
+import final_demos  # noqa: E402,F401  (the "Try it" boxes at the top of the notes)
 
-VERSION = "2026-11-29b"
+VERSION = "2026-11-29c"
 data = dict(version=VERSION, module="EEEN20050 Digital Electronics", path=site.PATH, papers=site.PAPERS)
 
 # unicode super/subscripts have no glyph in the page font: turn them into real <sup>/<sub>
@@ -69,13 +70,29 @@ for f in glob.glob(os.path.join(OUT, "fig", "*.svg")):  # drop figures nothing p
 with open(os.path.join(OUT, "data.js"), "w", encoding="utf8") as f:
     f.write("window.DATA = " + blob + ";\n")
 ver = hashlib.md5(blob.encode("utf8")).hexdigest()[:8]
+
+# interactive demos: join tools/demos/*.js into one file, and check every demo the notes ask for exists
+js = ""
+for f in sorted(glob.glob(os.path.join(HERE, "demos", "*.js"))):
+    with open(f, encoding="utf8") as fh:
+        js += fh.read().rstrip() + "\n"
+have = set(re.findall(r"DEMOS\.(\w+)\s*=", js))
+want = set(re.findall(r'data-demo=\\"(\w+)\\"', blob))
+assert want <= have, "demo used in the notes but not written: " + ", ".join(sorted(want - have))
+with open(os.path.join(OUT, "demos.js"), "w", encoding="utf8") as f:
+    f.write(js)
+dver = hashlib.md5(js.encode("utf8")).hexdigest()[:8]
+
 ip = os.path.join(OUT, "index.html")
 with open(ip, encoding="utf8") as f:
     h = f.read()
 h2 = re.sub(r'<script src="data\.js(\?v=\w+)?"></script>', f'<script src="data.js?v={ver}"></script>', h)
 assert h2 != h or ver in h
+assert '<script src="demos.js' in h2, "index.html must load demos.js"
+h2 = re.sub(r'<script src="demos\.js(\?v=\w+)?"></script>', f'<script src="demos.js?v={dver}"></script>', h2)
 with open(ip, "w", encoding="utf8") as f:
     f.write(h2)
 print("study path:", sum(len(p["topics"]) for p in site.PATH), "topics,", data["path_n"], "screens")
 print("papers:", len(site.PAPERS), "papers,", data["papers_n"], "parts")
 print("questions", nq, "· similar questions", nsim, "· figures", len(used), "· data.js?v=" + ver)
+print("demos:", len(have), "written,", len(want), "used in the notes · demos.js?v=" + dver)

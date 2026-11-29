@@ -198,8 +198,9 @@ table.tt{border-collapse:collapse;margin:0 auto;font-size:17px;line-height:1.4;b
 </div>
 <button class="nbtn" id="nbtn">✎ Notes</button>
 <div class="npanel" id="npanel"></div>
-<script src="data.js?v=0395deaf"></script>
+<script src="data.js?v=d6a2a544"></script>
 <script src="mynotes.js?v=5"></script>
+<script src="demos.js?v=e36eba40"></script>
 <script>
 (function(){
 var KEY='delockin-final-v2', st={}, mode='path', D, list;
@@ -297,7 +298,7 @@ function render(){
   if(o.page){
     v.appendChild(el('div','pagebody',o.q));
     var pr0=el('div','row');var s0=el('button','b pri','Start the path →');s0.onclick=function(){go(cur+1)};pr0.appendChild(s0);v.appendChild(pr0);
-    tidy(v);math(v);return;
+    tidy(v);math(v);if(window.mountDemos)mountDemos(v,t.id);return;
   }
   // notes: open on the first question of a topic, closed after
   if(t.learn){
@@ -349,7 +350,7 @@ function render(){
   var nx=el('button','nx'+(cur<list.length-1?' '+col(list[cur+1].pi):''),cur<list.length-1?'<small>Next →</small>'+lbl(cur+1):'');nx.disabled=cur===list.length-1;nx.onclick=function(){go(cur+1)};pg.appendChild(nx);
   v.appendChild(pg);
   v.appendChild(el('div','keys','Space: next step · A: full solution · '+(o.sim?'S: similar question · ':'')+'← / →: previous / next problem'));
-  tidy(v);math(v);
+  tidy(v);math(v);if(window.mountDemos)mountDemos(v,t.id);
   if(shown>0){var last=v.querySelector('.ans')||v.querySelectorAll('.step')[shown-1];if(last&&last.scrollIntoView)last.scrollIntoView({block:'nearest',behavior:'smooth'})}
 }
 document.getElementById('menu').onclick=function(){document.getElementById('nav').classList.toggle('open')};
@@ -357,6 +358,7 @@ document.getElementById('menu').onclick=function(){document.getElementById('nav'
 document.getElementById('view').addEventListener('click',function(e){var t=e.target;if(t.tagName==='IMG'&&t.parentNode.classList.contains('fig')&&t.naturalWidth>t.parentNode.clientWidth+4||t.tagName==='IMG'&&t.parentNode.classList.contains('zoom'))t.parentNode.classList.toggle('zoom')});
 document.addEventListener('keydown',function(e){
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.target.closest&&e.target.closest('.demo'))return;
   var o=list[cur].q, n=((sim&&o.sim)?o.sim:o).steps.length;
   if(e.key==='ArrowRight')go(cur+1);
   else if(e.key==='ArrowLeft')go(cur-1);
@@ -379,7 +381,7 @@ function build(){var n=window.MYNOTES||[],h='<h3>Notes as we go <button id="nclo
  if(window.renderMathInElement)renderMathInElement(p,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});built=true}
 function toggle(){if(!built)build();p.classList.toggle('open');b.textContent=p.classList.contains('open')?'✕ Close notes':'✎ Notes'}
 b.onclick=toggle;
-document.addEventListener('keydown',function(e){if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='n'||e.key==='N')toggle();else if(e.key==='Escape'&&p.classList.contains('open'))toggle()});
+document.addEventListener('keydown',function(e){if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;if(e.target.closest&&e.target.closest('.demo'))return;if(e.key==='n'||e.key==='N')toggle();else if(e.key==='Escape'&&p.classList.contains('open'))toggle()});
 })();
 </script>
 </body>
