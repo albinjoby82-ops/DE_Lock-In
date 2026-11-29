@@ -19,12 +19,15 @@ window.MYNOTES = [
     'Lone letter → feed in its inverse to the last NOR'
   ]},
   {topic: 'Mux: implement F (read the pairs)', items: [
-    '<mark>1. Draw the truth table: F = 1 on the $\\Sigma m$ rows, 0 everywhere else.</mark>',
-    '2. First $n-1$ variables go on the selects ($x, y$). The last one ($z$) is left over.',
-    '<mark>3. Read each pair sideways: F when $z=0$, then F when $z=1$.</mark> Rows 0–1 → $I_0$, 2–3 → $I_1$, 4–5 → $I_2$, 6–7 → $I_3$',
-    '<mark>4. Both 0 → <b>0</b> · both 1 → <b>1</b> · copies $z$ (0 then 1) → <b>$z$</b> · opposite of $z$ (1 then 0) → <b>$z\'$</b></mark>',
-    'Example: $F = \\Sigma m(1,2,6,7)$ $$I_0 = z,\\quad I_1 = z\',\\quad I_2 = 0,\\quad I_3 = 1$$',
-    'The notes\' table writes $m_4$ for "F on row 4": same pairs, just side by side.'
+    '<mark>$x, y$ → selects. $z$ is left over. Read F in pairs.</mark> Example $F = \\Sigma m(1,2,6,7)$:'
+    + '<table class="tt small"><thead><tr><th>xy</th><th>Input</th><th>z = 0</th><th>z = 1</th><th>Connect</th></tr></thead><tbody>'
+    + '<tr><td>00</td><td>$I_0$</td><td>$m_0 = 0$</td><td>$m_1 = 1$</td><td><b>z</b></td></tr>'
+    + '<tr><td>01</td><td>$I_1$</td><td>$m_2 = 1$</td><td>$m_3 = 0$</td><td><b>z\'</b></td></tr>'
+    + '<tr><td>10</td><td>$I_2$</td><td>$m_4 = 0$</td><td>$m_5 = 0$</td><td><b>0</b></td></tr>'
+    + '<tr><td>11</td><td>$I_3$</td><td>$m_6 = 1$</td><td>$m_7 = 1$</td><td><b>1</b></td></tr></tbody></table>'
+    + '<table class="tt small" style="margin-top:10px"><thead><tr><th>F pair</th><th>Connect</th></tr></thead><tbody>'
+    + '<tr><td>0, 0</td><td><b>0</b></td></tr><tr><td>1, 1</td><td><b>1</b></td></tr>'
+    + '<tr><td>0, 1</td><td><b>z</b></td></tr><tr><td>1, 0</td><td><b>z\'</b></td></tr></tbody></table>'
   ]},
   {topic: 'SR latch', items: [
     '<mark>Two NOR gates. Each gate\'s output is wired back into the other gate.</mark>',
