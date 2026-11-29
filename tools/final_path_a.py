@@ -30,7 +30,7 @@ q("plan-1", "Read me first", f"""
 {table(["Part", "Slides", "After it you can", "Priority"], [
  ["2 · Combinational logic", "L4–6, 9, 10", "put a function on a multiplexer or decoder, K-map it, build it from NAND / NOR, <b>do a whole exam question from a circuit drawing</b>", "★★★ multiplexers, K-maps and the whole exam question, ★★ the rest"],
  ["3 · Latches and flip-flops", "L11–12", "trace any latch or flip-flop, write the excitation table from memory", "★★★"],
- ["4 · Clocked circuits", "L13–16", "analyse a circuit, design a sequence detector (Mealy and Moore), <b>design any clocked circuit from words</b>", "★★★"],
+ ["4 · Clocked circuits", "L13–16", "analyse a circuit, design a sequence detector (Mealy and Moore), <b>do a whole design question in the exam's wording</b>", "★★★"],
  ["5 · Counters", "L17–18", "design any synchronous counter, build ripple and BCD counters", "★★★"],
  ["6 · Registers", "L19–20", "trace shift registers, serial adder, ring and Johnson counters", "★★★"],
  ["7 · Asynchronous logic", "L23–24", "transition and flow tables, stability, races, hazards", "★★★"],
@@ -39,9 +39,9 @@ q("plan-1", "Read me first", f"""
 <h3>Design questions: what the exam really asks</h3>
 <p>The real paper says <b>“Design a…”</b> three times. A design question gives you <b>words</b> and wants a <b>drawn circuit</b>. Knowing the ideas is not enough: you have to run the whole chain yourself, on paper.</p>
 $$\\text{{words}} \\;\\to\\; \\text{{table}} \\;\\to\\; \\text{{K-map}} \\;\\to\\; \\text{{equation}} \\;\\to\\; \\text{{drawing}}$$
-<ul><li><b>2.7</b> is the whole combinational question in the shape of the real paper: a <b>circuit drawing</b>, then parts (a) to (d) with the marks. <b>4.5</b> is the chain for flip-flop circuits, from a description in words.</li>
+<ul><li><b>2.7</b> is the whole combinational question in the shape of the real paper: a <b>circuit drawing</b>, then parts (a) to (d) with the marks. <b>4.5</b> is the same for flip-flop circuits: a short specification in the paper's wording (“Use JK flip-flops and external gates to design…”), worth a whole question.</li>
 <li>Every design solution on this site now ends with the <b>logic diagram</b>: the gates and flip-flops as you would draw them in the exam.</li>
-<li>Questions called <b>“Full question”</b> are a whole exam question, all parts on one screen. Questions called <b>“Design in words”</b> start from a description. Questions called <b>“More practice”</b> are extra goes at each topic.</li></ul>
+<li>Questions called <b>“Full question”</b> are a whole exam question on one screen, worded and marked like the paper. Questions called <b>“More practice”</b> are extra goes at each topic.</li></ul>
 <h3>How to study it</h3>
 <ol><li><b>Paper first, always.</b> The exam is hand-written. Do the whole question on paper, <b>including the drawing</b>, before you reveal a step (Space = next step).</li>
 <li>On a phone, <b>tap any diagram</b> to see it full size. Tap again to shrink it.</li>

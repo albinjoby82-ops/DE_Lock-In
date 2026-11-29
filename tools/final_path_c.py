@@ -1,6 +1,6 @@
 """Study path additions (Nov 2026): 2.7, whole exam-style combinational questions
-(a circuit drawing, then parts (a) to (d)); 4.5, clocked design questions that start
-from a description in words; and extra practice on every topic.
+(a circuit drawing, then parts (a) to (d)); 4.5, whole clocked design questions in the
+paper's wording; and extra practice on every topic.
 
 Runs after final_path_a and final_path_b: at(topic) reopens an existing topic,
 topic(..., after=id) slots a new topic in. Every answer is computed by the builders."""
@@ -10,12 +10,24 @@ import final_path_a as A
 import final_path_b as B
 
 use(PATH)
-SHOWSEQ = " Show the state diagram, the state table, the flip-flop input functions and the logic diagram."
 BCD = range(10, 16)
-KINDS = table(["The words", "It is a", "Method"], [
-    ['“output 1 when the last inputs were …”, “three 1s in a row”, “when the code has been entered”', "sequence detector", "4.2 to 4.4"],
-    ['“goes through the states … and repeats”', "counter (no input)", "5.1"],
-    ['“counts up when X = 1, down when X = 0”, “counts only while X = 1”', "counter with a control input", "state table with an X column, then the same steps"]])
+# what the paper asks you to show in a design question, and the mark shown beside it
+XSHOW = "<p>Show the design procedure, the state diagram, the state table, the logic functions and the logic diagram. Use the minimum number of flip-flops and external gates.</p>"
+XSHOW_C = "<p>Show the design procedure, the state table, the logic functions and the logic diagram. Use the minimum number of external gates. Then check what happens if the circuit starts in a state that is not in the cycle.</p>"
+MK = lambda pc, mins: f'<p class="mk">{pc}</p><p><i>Aim for {mins} minutes, on paper, before you reveal anything.</i></p>'
+KINDS = table(["The question says", "It is a", "Method"], [
+    ['“cycles through the states … and back to …, and then repeats”', "counter: a state machine with no input", "5.1"],
+    ['“two modes of operation depending on its initial state”', "two loops in <b>one</b> state table, still no input", "5.1"],
+    ['“ripple counter”, “frequency divider”', "chain of toggling flip-flops, no state table", "5.2"],
+    ['“Z = 1 when the last values of X were …”', "sequence detector", "4.2 to 4.4"],
+    ['“when X = 1 it cycles through …, when X = 0 it …”', "state machine with a control input", "state table with an X column, then the same steps"]])
+ASKS = table(["It asks for", "You write"], [
+    ["design procedure", "the six step names below, down the margin, in order"],
+    ["state table", "present state, (input), next state, then the flip-flop inputs"],
+    ["logic functions", "one K-map per flip-flop input → one equation each"],
+    ["logic diagram", "the flip-flops, with each equation drawn as gates on its input"],
+    ["minimum number of flip-flops", "n flip-flops hold up to 2ⁿ states. Use the smallest n that fits"],
+    ["minimum number of external gates", "biggest K-map groups, use every x, and share a gate when two inputs have the same equation"]])
 
 # ===================================================================== 2.7 · the whole exam question (shape of 23/24 Q1)
 # A circuit drawing, then parts (a) to (d) with the paper's marks. Parts (a) to (c) never change;
@@ -198,60 +210,69 @@ q("d-2", "More practice: 010 with D flip-flops", *A.det("010", "D", "d-2", sampl
 at("s4")
 q("mo-3", "More practice: Moore 010 with JK flip-flops", *A.det("010", "JK", "mo-3", moore=True, sample="0101001"), sim=A.det("100", "D", "mo-4", moore=True, sample="1001100"))
 
-# ===================================================================== 4.5 · sequential design from words
-topic("s5", "Design questions in words: any clocked circuit", "Lectures 13 to 18 put together · how exam questions are asked", pri=3, after="s4",
-      learn=f"""<p>The exam does not say “detect 1001”. It <b>describes a machine</b>. Your first job is to find the states. Ask: <b>“what does the circuit have to remember?”</b> Each different thing to remember is one state.</p>
+# ===================================================================== 4.5 · the whole exam question, clocked circuits (wording of 23/24 Q2(a) and Q3)
+topic("s5", "The whole exam question: design a clocked circuit", "Lectures 13 to 18 put together · same wording as 23/24 Q3", pri=3, after="s4",
+      learn=f"""<p>The exam's design questions are short and technical: <b>“Use JK flip-flops and external gates to design a … state machine that …”</b>. One of them is a whole question (100%, about 30 minutes).</p>
+<p><b>First, name the machine.</b> The wording tells you which method to use:</p>
 {KINDS}
+<p><b>Then give everything it asks for:</b></p>
+{ASKS}
 <p><b>Every design answer has the same six lines.</b> Write them down the margin before you start:</p>
 <ol><li>State diagram</li><li>State table</li><li>State codes → how many flip-flops</li><li>Flip-flop inputs, from the excitation table</li><li>K-maps → equations</li><li><b>Logic diagram:</b> the flip-flops, with each equation drawn as gates on its input</li></ol>
 {ET}
-<p><b>Mealy or Moore?</b> “Z = 1 <i>when</i> the last bit arrives” → Mealy, output on the arrow. “The output depends only on the state” → Moore, output inside the circle.</p>
+<p><b>Mealy or Moore?</b> Mealy: the output depends on the state <b>and</b> X, so it is written on the arrow. Moore: the output depends only on the state, so it is written inside the circle.</p>
 <p><b>Drawing step 6:</b> one AND gate per product term, one OR gate if there are two or more terms. Label each gate input with its signal name (Q<sub>1</sub>, Q<sub>0</sub>', X) instead of drawing long wires. The slides do the same.</p>""",
-      check=("“Z = 1 when X has been 0 for two clock edges in a row.” What must a Mealy circuit remember?", "Two things: <b>“the last input was not 0”</b> and <b>“the last input was 0”</b>. Two states → one flip-flop. The second 0 gives Z = 1 on the arrow."))
+      check=("A question says “… cycles through <b>six</b> states … Use the minimum number of flip-flops.” How many flip-flops, and what happens to the spare states?",
+             "<b>Three.</b> Two flip-flops hold only 4 states, three hold 8. The 2 spare states are never reached, so they are an <b>x</b> in every K-map."))
 s1_, _, a1_ = p_detector(["111"], "D", "sw-1", sample="0111101")
 s1s, _, a1s = p_detector(["000"], "JK", "sw-1s", sample="1000010")
-q("sw-1", "Design in words: three 1s in a row",
-  "<p>A sensor sends one bit X on every clock edge. Design a circuit whose output Z is 1 when X has been 1 for <b>three clock edges in a row</b> (Z stays 1 for as long as the 1s continue). Use D flip-flops." + SHOWSEQ + "</p>",
-  [["Turn the words into a pattern: Z = 1 when the last three inputs were <b>1 1 1</b>. “Stays 1 while the 1s continue” means overlapping matches count. The output appears as the third 1 arrives, so it is a Mealy circuit.", "Once you see it is a sequence detector, the method is fixed (4.2, 4.3)."]] + s1_, a1_,
-  sim=("<p>A machine must stop (Z = 1) when its sensor input X has read <b>0 three times in a row</b>, and stay stopped while X stays 0. Design the circuit with JK flip-flops." + SHOWSEQ + "</p>",
-       [["Turn the words into a pattern: Z = 1 when the last three inputs were <b>0 0 0</b>, overlap allowed. Mealy.", "Same machine as before with 0 and 1 swapped."]] + s1s, a1s))
+q("sw-1", "Full question: sequence detector, D flip-flops",
+  "<p>Use D flip-flops and external gates to design a synchronous <b>Mealy</b> sequence detector with one input X and one output Z. Z = 1 when the last three values of X were <b>1, 1, 1</b>. Overlapping sequences count.</p>" + XSHOW + MK("100%", 30),
+  [["Name the machine: a sequence detector for the pattern <b>1 1 1</b>, overlap allowed. Mealy, so the output goes on the arrows as X / Z.", "Once you see it is a sequence detector, the method is fixed (4.2, 4.3)."]] + s1_, a1_,
+  sim=("<p>Use JK flip-flops and external gates to design a synchronous <b>Mealy</b> sequence detector with one input X and one output Z. Z = 1 when the last three values of X were <b>0, 0, 0</b>. Overlapping sequences count.</p>" + XSHOW + MK("100%", 30),
+       [["Name the machine: a sequence detector for the pattern <b>0 0 0</b>, overlap allowed. Mealy.", "Same machine as 1 1 1 with 0 and 1 swapped."]] + s1s, a1s))
 UD = {(s, x): ((s + 1) % 4 if x else (s - 1) % 4) for s in range(4) for x in (0, 1)}
 EN = {(s, x): ((s + 1) % 4 if x else s) for s in range(4) for x in (0, 1)}
-s2_, _, a2_ = p_fsm("sw-2", "T", 2, UD, "Four states, one for each number the counter can show. From every state, X = 1 goes to the next number up and X = 0 goes to the next number down:", "1110")
-s2s, _, a2s = p_fsm("sw-2s", "JK", 2, EN, "Four states, one for each number. X = 1 goes to the next number. X = 0 is an arrow back to the same state (hold):", "1101")
-q("sw-2", "Design in words: up/down counter",
-  "<p>Design a 2-bit synchronous <b>up/down counter</b> with one input X. When X = 1 it counts up: 00 → 01 → 10 → 11 → 00. When X = 0 it counts down. Use T flip-flops." + SHOWSEQ + "</p>", s2_, a2_,
-  sim=("<p>Design a 2-bit synchronous counter with an <b>enable</b> input X. When X = 1 it counts 00 → 01 → 10 → 11 → 00. When X = 0 it holds its value. Use JK flip-flops." + SHOWSEQ + "</p>", s2s, a2s))
+s2_, _, a2_ = p_fsm("sw-2", "T", 2, UD, "Four states, one for each value of the two flip-flops. From every state, X = 1 goes to the next state in the first cycle and X = 0 goes to the next state in the second cycle:", "1110")
+s2s, _, a2s = p_fsm("sw-2s", "JK", 2, EN, "Four states, one for each value of the two flip-flops. X = 1 goes to the next state in the cycle. X = 0 is an arrow back to the same state (hold):", "1101")
+q("sw-2", "Full question: a control input X",
+  "<p>Use T flip-flops and external gates to design a 2-bit synchronous binary state machine with one control input X.<br><b>X = 1:</b> it cycles through the states 00 → 01 → 10 → 11 and back to 00.<br><b>X = 0:</b> it cycles through the states 00 → 11 → 10 → 01 and back to 00.</p>" + XSHOW + MK("100%", 30), s2_, a2_,
+  sim=("<p>Use JK flip-flops and external gates to design a 2-bit synchronous binary state machine with one control input X.<br><b>X = 1:</b> it cycles through the states 00 → 01 → 10 → 11 and back to 00.<br><b>X = 0:</b> it stays in its present state.</p>" + XSHOW + MK("100%", 30), s2s, a2s))
 s3_, _, a3_ = p_detector(["011"], "JK", "sw-3", moore=True, sample="0110011")
 s3s, _, a3s = p_detector(["111"], "T", "sw-3s", moore=True, sample="0111101")
-q("sw-3", "Design in words: a lock (Moore)",
-  "<p>An electronic lock has one input X. Design a <b>Moore</b> circuit whose output Y is 1 for one clock period after the bits <b>0, 1, 1</b> have arrived in that order. Use JK flip-flops." + SHOWSEQ + "</p>",
-  [["The words: Y = 1 after the pattern <b>0 1 1</b>. Moore means the output belongs to a state, so there must be a state that means “011 has just arrived”.", "A Moore detector for an n-bit pattern needs n + 1 states."]] + s3_, a3_,
-  sim=("<p>Design a <b>Moore</b> circuit with input X whose output Y is 1 whenever the last three inputs were all 1. Use T flip-flops." + SHOWSEQ + "</p>",
-       [["Pattern <b>1 1 1</b>, Moore: four states (nothing, 1, 11, 111) and the output is 1 only in the last one.", "From the state “111” another 1 keeps you there, so Y stays 1."]] + s3s, a3s))
+q("sw-3", "Full question: Moore sequence detector",
+  "<p>Use JK flip-flops and external gates to design a synchronous <b>Moore</b> sequence detector with one input X and one output Y. Y = 1 for one clock period after the values <b>0, 1, 1</b> have arrived on X in that order.</p>" + XSHOW + MK("100%", 30),
+  [["Name the machine: a sequence detector for the pattern <b>0 1 1</b>. Moore means the output belongs to a state, so there must be a state that means “011 has just arrived”.", "A Moore detector for an n-bit pattern needs n + 1 states."]] + s3_, a3_,
+  sim=("<p>Use T flip-flops and external gates to design a synchronous <b>Moore</b> sequence detector with one input X and one output Y. Y = 1 whenever the last three values of X were <b>1, 1, 1</b>.</p>" + XSHOW + MK("100%", 30),
+       [["Name the machine: pattern <b>1 1 1</b>, Moore. Four states (nothing, 1, 11, 111) and the output is 1 only in the last one.", "From the state “111” another 1 keeps you there, so Y stays 1."]] + s3s, a3s))
 
 # ===================================================================== extra practice · counters
-CW = " Show the state table, the logic functions and the logic diagram, and check what happens if it powers up in a state that is not in the pattern.</p>"
+ONE = "<p>Use JK flip-flops and external gates to design a 3-bit synchronous binary state machine. It cycles through the states {} and back to {}, and then repeats the cycle while the clock is running.</p>" + XSHOW_C + MK("100%", 30)
+loop = lambda c: ONE.format(" → ".join(bits(x, 3) for x in c), bits(c[0], 3))
 at("k1")
-q("t7-5", "Design in words: running lights", *B.ctr([[1, 2, 4]], "t7-5", "<p>Three lamps A, B, C must light <b>one at a time</b>, in the order C, B, A, and repeat: 001 → 010 → 100 → back to 001. Design the circuit with JK flip-flops." + CW),
-  sim=B.ctr([[2, 3, 5, 7]], "t7-6", "<p>A display must step through the <b>prime numbers</b> 2 → 3 → 5 → 7 and repeat (010 → 011 → 101 → 111 → back to 010). Design the counter with JK flip-flops." + CW))
+q("t7-5", "Full question: one cycle, spare states", *B.ctr([[1, 2, 4]], "t7-5", loop([1, 2, 4])), sim=B.ctr([[2, 3, 5, 7]], "t7-6", loop([2, 3, 5, 7])))
 q("t7-7", "More practice: 3-bit down counter", *B.ctr([[7, 6, 5, 4, 3, 2, 1, 0]], "t7-7", "<p>Design a 3-bit synchronous <b>down</b> counter (111 → 110 → … → 000 → back to 111) with JK flip-flops. Show the state table, logic functions and logic diagram.</p>"),
   sim=B.ctr([[0, 1, 3, 2, 6, 7, 5, 4]], "t7-8", "<p>Design a synchronous 3-bit <b>Gray code</b> counter (000 → 001 → 011 → 010 → 110 → 111 → 101 → 100 → back to 000) with JK flip-flops.</p>"))
 
 
-def fdiv(f0, tgt, kind, key):
-    n = round(math.log2(f0[0] / tgt[0]))
-    assert f0[0] / 2 ** n == tgt[0] and f0[1] == tgt[1]
-    return (f"<p>A {f0[0]} {f0[1]} clock must be divided down to {tgt[0]} {tgt[1]}. Design the circuit with {kind} flip-flops. Show the logic diagram and the waveforms.</p>",
-            [[f"{f0[0]} ÷ {tgt[0]} = {2 ** n} = 2<sup>{n}</sup>, so you need <b>{n} toggle stages</b> in a ripple chain.", "Every toggling flip-flop halves the frequency. n stages divide by 2ⁿ."]] + p_ripple(n, kind, False, key, f0=f0)
-            + [[f"Take the output from the last stage, <b>Q<sub>{n-1}</sub></b>: {tgt[0]} {tgt[1]}.", "Whether it counts up or down does not matter for dividing. Only the number of stages does."]],
-            f"{n} {kind} flip-flops, each toggling, in a ripple chain. Output at Q<sub>{n-1}</sub>")
+def ripq(n, kind, down, f0, want, key):
+    """23/24 Q2(a) wording: an n-bit ripple counter, its waveforms, and its use as a frequency divider."""
+    k = round(math.log2(f0[0] / want[0]))
+    assert 1 <= k <= n and f0[0] / 2 ** k == want[0]
+    num = ["", "", "two", "three", "four"][n]
+    u = lambda v: f"{v[0]:g} {v[1]}"
+    pr = (f"<p>Design a {num}-bit binary ripple count-<b>{'down' if down else 'up'}</b> counter using {kind} flip-flops. Show the logic diagram, draw the output waveforms, and briefly explain how the circuit can be used as a frequency divider."
+          f" The clock is {u(f0)}: which output gives {u(want)}?</p>" + MK("60%", 18))
+    st = p_ripple(n, kind, down, key, f0=(f0[0], f0[1])) + [[f"{u(want)} = {u(f0)} ÷ {2 ** k} = clock ÷ 2<sup>{k}</sup>, so it is the output of stage {k}: <b>Q<sub>{k-1}</sub></b>.",
+                                                              "Each stage halves the frequency. Counting up or down makes no difference to the frequencies."]]
+    tog = {"D": "D = Q' on each flip-flop", "T": "T = 1 on each flip-flop", "JK": "J = K = 1 on each flip-flop"}[kind]
+    return (pr, st, f"{tog}, each later stage clocked from the previous {'Q' if down else chr(81) + chr(39)} (rising edge). {u(want)} is at Q<sub>{k-1}</sub>")
 
 
 at("k2")
 q("t6-5", "More practice: 4-bit ripple counter, JK flip-flops", "<p>Design a 4-bit binary ripple <b>count-up</b> counter using JK flip-flops. Show the logic diagram and the output waveforms.</p>", p_ripple(4, "JK", False, "t6-5"), "J = K = 1 on each, clock each stage from the previous Q' (rising edge)",
   sim=("<p>Design a 3-bit binary ripple <b>count-down</b> counter using JK flip-flops. Show the logic diagram and the output waveforms.</p>", p_ripple(3, "JK", True, "t6-6"), "J = K = 1 on each, clock each stage from the previous Q (rising edge)"))
-q("t6-7", "Design in words: a clock divider", *fdiv((32, "kHz"), (4, "kHz"), "T", "t6-7"), sim=fdiv((1, "MHz"), (0.25, "MHz"), "D", "t6-8"))
+q("t6-7", "Full question: ripple counter as a frequency divider", *ripq(3, "T", False, (32, "kHz"), (4, "kHz"), "t6-7"), sim=ripq(2, "D", True, (1000, "kHz"), (250, "kHz"), "t6-8"))
 at("k3")
 
 
