@@ -17,5 +17,13 @@ window.MYNOTES = [
     'De Morgan (flip every letter, swap + and ·) → product of sums $$F = (A+B)(A\'+C)$$',
     'Every OR → NOR, the AND → NOR $$F = \\big((A+B)\' + (A\'+C)\'\\big)\'$$',
     'Lone letter → feed in its inverse to the last NOR'
+  ]},
+  {topic: 'Mux: implement F (read the pairs)', items: [
+    '<mark>1. Draw the truth table: F = 1 on the $\\Sigma m$ rows, 0 everywhere else.</mark>',
+    '2. First $n-1$ variables go on the selects ($x, y$). The last one ($z$) is left over.',
+    '<mark>3. Read each pair sideways: F when $z=0$, then F when $z=1$.</mark> Rows 0–1 → $I_0$, 2–3 → $I_1$, 4–5 → $I_2$, 6–7 → $I_3$',
+    '<mark>4. Both 0 → <b>0</b> · both 1 → <b>1</b> · copies $z$ (0 then 1) → <b>$z$</b> · opposite of $z$ (1 then 0) → <b>$z\'$</b></mark>',
+    'Example: $F = \\Sigma m(1,2,6,7)$ $$I_0 = z,\\quad I_1 = z\',\\quad I_2 = 0,\\quad I_3 = 1$$',
+    'The notes\' table writes $m_4$ for "F on row 4": same pairs, just side by side.'
   ]}
 ];
