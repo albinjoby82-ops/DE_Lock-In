@@ -1,5 +1,6 @@
-"""Study path additions (Nov 2026): design questions that start from a description
-in words and end with a drawn circuit, and extra practice on every topic.
+"""Study path additions (Nov 2026): 2.7, whole exam-style combinational questions
+(a circuit drawing, then parts (a) to (d)); 4.5, clocked design questions that start
+from a description in words; and extra practice on every topic.
 
 Runs after final_path_a and final_path_b: at(topic) reopens an existing topic,
 topic(..., after=id) slots a new topic in. Every answer is computed by the builders."""
@@ -9,54 +10,136 @@ import final_path_a as A
 import final_path_b as B
 
 use(PATH)
-SHOW = " Show the truth table, the simplified logic function and the logic diagram."
 SHOWSEQ = " Show the state diagram, the state table, the flip-flop input functions and the logic diagram."
-PQ = (("P", lambda m: m >> 2), ("Q", lambda m: m & 3))
-
-# ===================================================================== 2.7 · combinational design from words
-SAYS = table(["The question says", "What you do after the truth table"], [
-    ['nothing, or “minimum number of gates”', "K-map → AND gates into an OR gate"], ['“using NAND gates”', "K-map → NAND-NAND (2.4)"],
-    ['“using a multiplexer”', "<b>no K-map.</b> Pair the rows on the last variable (2.5)"], ['“using a decoder”', "<b>no K-map.</b> List the minterms, one OR gate per output (2.6)"]])
+BCD = range(10, 16)
 KINDS = table(["The words", "It is a", "Method"], [
     ['“output 1 when the last inputs were …”, “three 1s in a row”, “when the code has been entered”', "sequence detector", "4.2 to 4.4"],
     ['“goes through the states … and repeats”', "counter (no input)", "5.1"],
     ['“counts up when X = 1, down when X = 0”, “counts only while X = 1”', "counter with a control input", "state table with an X column, then the same steps"]])
-topic("c7", "Design questions: from words to a circuit", "Lectures 4 to 10 put together · how exam questions are asked", pri=3, after="c6",
-      learn=f"""<p>The exam says <b>“Design a circuit that…”</b>. It gives you <b>words</b>, not a Σm list. The answer is always the same chain:</p>
-$$\\text{{words}} \\;\\to\\; \\text{{letters}} \\;\\to\\; \\text{{truth table}} \\;\\to\\; \\text{{K-map}} \\;\\to\\; \\text{{equation}} \\;\\to\\; \\text{{drawing}}$$
-<ol><li><b>Letters.</b> One letter per input bit, most significant bit first. Name the output.</li>
-<li><b>Truth table.</b> All 2ⁿ rows in counting order. For each row, ask the question in the words. Inputs that can never happen get an <b>x</b>.</li>
-<li><b>K-map</b> → the simplest equation (2.3).</li>
-<li><b>Draw it.</b> One AND gate per term, one OR gate to join them. A dashed letter needs a NOT gate.</li></ol>
-{SAYS}
-<p><b>On paper:</b> write the step names down the margin before you start. Then you never stall on “what comes next?”.</p>""",
-      check=("A question ends “…using one 8-to-1 multiplexer”. Do you need a K-map?", "<b>No.</b> Truth table, then pair the rows on the last variable. A multiplexer needs no simplifying."))
-q("des-1", "Design in words: majority vote",
-  "<p>Three judges each have a button: A, B and C (1 = yes). Design a circuit whose output F is 1 when <b>at least two</b> judges say yes." + SHOW + "</p>",
-  *p_words("des-1", ABC, [3, 5, 6, 7], "gates", "Inputs: A, B, C (one per judge, 1 = yes). Output: F (1 = passed). Three inputs → 8 rows.", "<b>are two or more of the inputs 1?</b>", cols=()),
-  sim=("<p>A 3-bit number N = ABC (A is the most significant bit). Design a circuit with output F = 1 when <b>N is 5 or more</b>." + SHOW + "</p>",
-       *p_words("des-1s", ABC, [5, 6, 7], "gates", "Inputs: A, B, C, where A is worth 4, B is worth 2 and C is worth 1. Output: F. Three inputs → 8 rows.", "<b>is N ≥ 5?</b>")))
-BCD = range(10, 16)
-q("des-2", "Design in words: BCD digit, with don't cares",
-  "<p>A decimal digit N (0 to 9) arrives in BCD on four wires A, B, C, D (A is the most significant bit). The codes 1010 to 1111 never occur. Design a circuit with output F = 1 when <b>N ≥ 5</b>. Use the minimum number of gates." + SHOW + "</p>",
-  *p_words("des-2", ABCD, [5, 6, 7, 8, 9], "gates", "Inputs: A, B, C, D with weights 8, 4, 2, 1. Output: F. Four inputs → 16 rows, but only rows 0 to 9 can happen.", "<b>is N ≥ 5?</b> Rows 10 to 15 cannot happen, so they get an x.", dc=BCD),
-  sim=("<p>A BCD digit N = ABCD (0 to 9; the codes 1010 to 1111 never occur). Design a circuit with output F = 1 when N is a <b>prime number</b> (2, 3, 5 or 7). Use the minimum number of gates." + SHOW + "</p>",
-       *p_words("des-2s", ABCD, [2, 3, 5, 7], "gates", "Inputs: A, B, C, D with weights 8, 4, 2, 1. Output: F. Only rows 0 to 9 can happen.", "<b>is N one of 2, 3, 5, 7?</b> Rows 10 to 15 get an x.", dc=BCD)))
-q("des-3", "Design in words: compare two numbers, NAND gates",
-  "<p>Two 2-bit numbers: P = AB and Q = CD (A and C are the most significant bits). Design a circuit with output F = 1 when <b>P &gt; Q</b>. Implement it with two-level NAND gates. NOT gates can be used. Show the truth table, K-map, logic function and logic diagram.</p>",
-  *p_words("des-3", ABCD, [m for m in range(16) if (m >> 2) > (m & 3)], "nand", "Inputs: A, B (the number P, 0 to 3) and C, D (the number Q, 0 to 3). Output: F. Four inputs → 16 rows.", "<b>is P bigger than Q?</b>", cols=PQ),
-  sim=("<p>Two 2-bit numbers: P = AB and Q = CD. Design a circuit with output F = 1 when <b>P + Q is 4 or more</b> (the carry out of a 2-bit adder). Implement it with two-level NAND gates. NOT gates can be used.</p>",
-       *p_words("des-3s", ABCD, [m for m in range(16) if (m >> 2) + (m & 3) >= 4], "nand", "Inputs: A, B (the number P) and C, D (the number Q). Output: F. Four inputs → 16 rows.", "<b>is P + Q ≥ 4?</b>", cols=PQ)))
-q("des-4", "Design in words: on a multiplexer",
-  "<p>A 4-bit number N = ABCD (A is the most significant bit). Design a circuit with output F = 1 when N is a <b>prime number</b>. Use one 8-to-1 multiplexer. Show the truth table and the logic diagram.</p>",
-  *p_words("des-4", ABCD, [2, 3, 5, 7, 11, 13], "mux", "Inputs: A, B, C, D with weights 8, 4, 2, 1. Output: F. Four inputs → 16 rows.", "<b>is N prime?</b> (2, 3, 5, 7, 11, 13. Remember 0 and 1 are not prime.)"),
-  sim=("<p>Three switches A, B and C control one lamp F. The lamp is on when an <b>odd number</b> of switches are on, so flipping any one switch changes the lamp. Design the circuit with one 4-to-1 multiplexer.</p>",
-       *p_words("des-4s", ABC, [1, 2, 4, 7], "mux", "Inputs: A, B, C (1 = switch on). Output: F (1 = lamp on). Three inputs → 8 rows.", "<b>is the number of 1s odd?</b>", cols=())))
-q("des-5", "Design in words: two outputs from a decoder",
-  "<p>A 3-bit number N = ABC. Design a circuit with two outputs, using one 3-to-8 decoder and OR gates: <b>P = 1 when N is prime</b>, and <b>S = 1 when N is a perfect square</b> (0, 1 or 4). Show the truth table and the logic diagram.</p>",
-  *p_words_dec("des-5", ABC, {"P": [2, 3, 5, 7], "S": [0, 1, 4]}, "Inputs: A, B, C with weights 4, 2, 1. Outputs: P and S.", "P column: is N one of 2, 3, 5, 7? S column: is N one of 0, 1, 4?"),
-  sim=("<p>A 3-bit number N = ABC. Design a circuit with two outputs, using one 3-to-8 decoder and OR gates: <b>G = 1 when N &gt; 4</b>, and <b>E = 1 when N is even</b> (0 counts as even).</p>",
-       *p_words_dec("des-5s", ABC, {"G": [5, 6, 7], "E": [0, 2, 4, 6]}, "Inputs: A, B, C with weights 4, 2, 1. Outputs: G and E.", "G column: is N bigger than 4? E column: is N even?")))
+
+# ===================================================================== 2.7 · the whole exam question (shape of 23/24 Q1)
+# A circuit drawing, then parts (a) to (d) with the paper's marks. Parts (a) to (c) never change;
+# the last part ends on NAND (the real paper), NOR, a multiplexer or a decoder.
+XQ_END = {
+    "NAND": "Simplify the function using the Karnaugh map and implement it with two-level <u>NAND</u> gates. NOT gates can be used if needed.",
+    "NOR": "Simplify the function using the Karnaugh map and implement it with two-level <u>NOR</u> gates. NOT gates can be used if needed.",
+    "MUX": "Simplify the function using the Karnaugh map. Then implement it with one <u>4-to-1 multiplexer</u>. A NOT gate can be used if needed.",
+    "DEC": "Simplify the function using the Karnaugh map. Then implement it with one <u>3-to-8 decoder</u> and one OR gate.",
+}
+XQ_TIME = {"a": ("10%", 3), "b": ("30%", 9), "c": ("20%", 6), "d": ("40%", 12)}
+
+
+def _gates(tree):
+    """Every gate except the plain input inverters and the output gate, inputs first."""
+    out = []
+
+    def walk(n):
+        if isinstance(n, str):
+            return
+        for c in n[1:]:
+            walk(c)
+        if (n[0] == "NOT" and isinstance(n[1], str)) or n is tree:
+            return
+        out.append(n)
+
+    walk(tree)
+    return out
+
+
+def _part(k, steps):
+    pc, mins = XQ_TIME[k]
+    steps = [list(x) for x in steps]
+    steps[0][0] = f'<div class="parth">Part ({k}) · {pc} · about {mins} minutes</div>' + steps[0][0]
+    return steps
+
+
+def examq(key, tree, end, names=XYZ):
+    """One whole question in the shape of 23/24 Q1. Returns (prompt, steps, answer)."""
+    n = len(names)
+    draw_tree(key, tree, "F", title="Fig. 1")
+    v = ", ".join(names)
+    parts = [("a", f"Write a Boolean logic function relating the inputs {v} and the output F."),
+             ("b", "Draw the Karnaugh map and the truth table of the logic circuit."),
+             ("c", "Express the function as a sum of minterms and as a product of maxterms, shorthand format."),
+             ("d", XQ_END[end])]
+    prompt = ("<p>A digital logic circuit is shown in Fig. 1.</p>" + img(key, "Fig. 1") + '<table class="exq">'
+              + "".join(f"<tr><td>({k})</td><td>{t}</td><td>{XQ_TIME[k][0]}</td></tr>" for k, t in parts)
+              + "</table><p><i>A quarter of the paper, so aim for 30 minutes. Do all four parts on paper before you reveal anything.</i></p>")
+    # (a) the function, gate by gate
+    sa = p_function(tree)
+    # (b) truth table with one column per gate, then the K-map
+    sb, ms = p_truth(tree, names, key)
+    gs = _gates(tree)
+    rows = []
+    for m in range(1 << n):
+        env = {names[i]: (m >> (n - 1 - i)) & 1 for i in range(n)}
+        rows.append(list(bits(m, n)) + [str(T_ev(g, env)) for g in gs] + [f"<b>{T_ev(tree, env)}</b>"])
+    feed = " and ".join(M(T_tex(c)) for c in tree[1:])
+    sb[1] = ["Give <b>every gate from part (a) its own column</b>, then finish with F:" + table(list(names) + [M(T_tex(g)) for g in gs] + [M("F")], rows),
+             f"One column = one gate, so you only ever use one gate rule at a time. The F column is the last gate ({tree[0]}) applied to {feed}."]
+    zs = [m for m in range(1 << n) if m not in ms]
+    lst = lambda xs: ", ".join(map(str, xs))
+    # (c) straight off the table
+    sc = [[f"Read the F column of the truth table: F = 1 on rows {lst(ms)}. F = 0 on rows {lst(zs)}.", "Part (c) is read straight off the table. There is no new working."]] + p_minmax(ms, names)
+    # (d) K-map groups, then the circuit that was asked for
+    sd, cov = p_simplify(ms, names, key)
+    sop = cover_tex(cov, names)
+    if end == "NAND":
+        sd += p_nand(cov, names, key)
+        last = M("F = " + sop) + ", drawn as NAND-NAND"
+    elif end == "NOR":
+        d1, pos = p_nor(ms, names, key)
+        sd += d1
+        last = M("F = " + sop + " = " + pos) + ", drawn as NOR-NOR"
+    elif end == "MUX":
+        d1, data = p_mux(names, ms, key)
+        sd += [["Now the multiplexer. It is wired from the <b>truth table</b> in part (b), not from the simplified function.",
+                "The K-map answer is still asked for, so write it down. The multiplexer just copies the rows of the table."]] + d1
+        last = M("F = " + sop) + f"; multiplexer data inputs I<sub>0</sub> to I<sub>3</sub> = {data}"
+    else:
+        sd += [["Now the decoder. It is wired from the <b>list of minterms</b> in part (c):" + "$$F(" + v + ") = " + sigma(ms) + "$$",
+                "The K-map answer is still asked for, so write it down. A decoder makes every minterm for you, so it only needs the list."]] + p_decoder(names, {"F": ms}, key)[2:]
+        last = M("F = " + sop) + f"; F = OR of decoder outputs {lst(ms)}"
+    assert sorted(minterms(sop, names)) == ms, key  # the K-map answer gives back the truth table
+    steps = _part("a", sa) + _part("b", sb) + _part("c", sc) + _part("d", sd)
+    ans = (f"(a) {M('F = ' + T_tex(tree))}<br>(b) F = 1 on rows {lst(ms)}<br>(c) ${sigma(ms)} = {pi(zs)}$<br>(d) {last}")
+    return prompt, steps, ans
+
+
+topic("c7", "The whole exam question: circuit → function → K-map → gates", "Lectures 4 to 10 put together · same shape as 23/24 Q1", pri=3, after="c6",
+      learn=f"""<p>The exam's combinational question gives you a <b>circuit drawing</b>, then asks <b>four things in a row</b>. Each answer feeds the next one.</p>
+{table(["Part", "Marks", "What you write", "Taught in"], [
+    ["(a)", "10%", "the Boolean function, read gate by gate", "2.1"],
+    ["(b)", "30%", "truth table (one column per gate), then the K-map", "2.1, 2.3"],
+    ["(c)", "20%", "Σm = the rows with a 1 · ΠM = the rows with a 0", "2.2"],
+    ["(d)", "40%", "K-map groups → simplest F → the drawing it asks for", "2.3, 2.4"]])}
+<p><b>On paper, in this order:</b></p>
+<ol><li>Write each gate's output beside it on the figure. The last one is F. <b>→ (a)</b></li>
+<li>Truth table with one column per gate. <b>→ (b)</b></li>
+<li>List the rows with a 1, then the rows with a 0. <b>→ (c)</b></li>
+<li>Copy the 1s into the K-map, circle the groups, write F. <b>→ (b) and (d)</b></li>
+<li>Draw one NAND per group, then one last NAND. A lone letter goes in inverted. <b>→ (d)</b></li></ol>
+<p><b>Time:</b> the question is a quarter of a 120-minute paper, so about <b>30 minutes</b>: 3 + 9 + 6 + 12.</p>
+<p><b>Only the last part changes.</b> The 23/24 paper asked for NAND gates. It could ask for NOR gates (group the 0s, 2.4), a multiplexer (2.5, the hint from class) or a decoder (2.6). Parts (a) to (c) are done the same way every time.</p>
+<p><b>Check before you draw:</b> pick one row with F = 1 and one row with F = 0, and try them in your simplified F. If one is wrong, the slip is in the K-map.</p>""",
+      check=("Your K-map gives $F = Y + XZ'$ and part (d) asks for two-level NAND gates. What goes into the last NAND gate?",
+             "Two things: $(XZ')'$ from a first-level NAND, and $Y'$. The lone letter Y has no first gate, so it goes in <b>inverted</b>, through a NOT gate."))
+N_ = lambda x: ("NOT", x)
+q("xq-1", "Full question: NAND gates",
+  *examq("xq-1", ("OR", ("AND", N_("X"), "Z"), ("NAND", ("OR", "X", N_("Y")), N_("Z"))), "NAND"),
+  sim=examq("xq-1s", ("AND", ("OR", "Y", N_("Z")), ("NAND", ("AND", "Y", "Z"), "X")), "NAND"))
+q("xq-2", "Full question: a circuit with XOR",
+  *examq("xq-2", ("OR", ("NOR", N_("Y"), N_("Z")), ("AND", ("XOR", "X", "Z"), "Y")), "NAND"),
+  sim=examq("xq-2s", ("OR", ("AND", N_("Y"), N_("Z")), ("NOR", ("XOR", "X", "Y"), "Z")), "NAND"))
+q("xq-3", "Full question: NOR gates",
+  *examq("xq-3", ("OR", ("NOR", "X", N_("Z")), ("AND", ("OR", N_("X"), N_("Z")), "Y")), "NOR"),
+  sim=examq("xq-3s", ("NAND", ("NAND", "X", "Z"), ("OR", ("NOR", "X", N_("Z")), "Y")), "NOR"))
+q("xq-4", "Full question: on a multiplexer",
+  *examq("xq-4", ("AND", ("OR", "X", "Z"), ("OR", ("NOR", N_("X"), "Z"), "Y")), "MUX"),
+  sim=examq("xq-4s", ("NOR", ("AND", "X", N_("Z")), ("AND", ("OR", "X", "Z"), N_("Y"))), "MUX"))
+q("xq-5", "Full question: on a decoder",
+  *examq("xq-5", ("NOR", ("AND", "X", N_("Z")), ("NOR", ("NAND", "X", "Z"), "Y")), "DEC"),
+  sim=examq("xq-5s", ("AND", ("OR", "X", N_("Y")), ("OR", ("NAND", N_("X"), N_("Y")), "Z")), "DEC"))
 
 # ===================================================================== extra practice · combinational
 at("c1")

@@ -89,7 +89,7 @@ def T_tex(t, top=True):
     if op in ("AND", "NAND"):
         s = "".join(T_tex(x, False) if (isinstance(x, str) or x[0] in ("NOT", "NAND", "NOR", "AND")) else "(" + T_tex(x) + ")" for x in a)
     elif op in ("OR", "NOR"):
-        s = " + ".join(T_tex(x) for x in a)
+        s = " + ".join("(" + T_tex(x) + ")" if (not isinstance(x, str) and x[0] == "XOR") else T_tex(x) for x in a)
     else:
         s = " ^ ".join(T_tex(x, False) for x in a)
     if op in ("NAND", "NOR", "XNOR"):

@@ -37,7 +37,9 @@ def p_function(tree, out="F"):
            "OR": "OR: 1 when any input is 1, written as a sum.",
            "NAND": "NAND = AND, then invert. The bubble on the output is the invert.",
            "NOR": "NOR = OR, then invert. The bubble on the output is the invert.",
-           "NOT": "The triangle with a bubble inverts whatever goes in."}
+           "NOT": "The triangle with a bubble inverts whatever goes in.",
+           "XOR": "XOR: 1 when its two inputs are different. The extra curved line on the input side is what marks an XOR.",
+           "XNOR": "XNOR = XOR, then invert: 1 when its two inputs are the same."}
     for n in seen:
         steps.append([f"The {names_of[n[0]]} gate gives {M(T_tex(n))}", why.get(n[0], "")])
     steps.append([f"The last gate is {names_of[tree[0]]}. Put the pieces in:" + DD(out + " = " + T_tex(tree)),
@@ -49,6 +51,16 @@ def demorgan_note(tree, names, out="F"):
     ms = T_ms(tree, names)
     c = mincover(len(names), ms)
     return f"Tidy with De Morgan if you want (not asked): {M(out + ' = ' + cover_tex(c, names))}. Same truth table."
+
+
+def _kmap_axes(names):
+    """Say how the drawn K-map is laid out (same split as svglib.kmap: 2 = 1 × 1, 3 = 2 × 1, 4 = 2 × 2 variables)."""
+    n = len(names)
+    rv, cv = ("".join(names[:1]), "".join(names[1:])) if n == 2 else ("".join(names[:2]), "".join(names[2:]))
+    gray = "in the order 00, 01, 11, 10 (only one bit changes between neighbours)"
+    side = f"Down the side: {rv}" + (" " + gray if len(rv) == 2 else " (0, 1)")
+    top = f"Across the top: {cv}" + (" " + ("in the same order" if len(rv) == 2 else gray) if len(cv) == 2 else " (0, 1)")
+    return f"{side}. {top}."
 
 
 def p_truth(tree, names, key, out="F"):
@@ -67,7 +79,7 @@ def p_truth(tree, names, key, out="F"):
         ["Add a helper column for each piece of the function, then combine them:" + table(head, rows),
          "Small columns stop slips. The final column just applies the last gate to the helper columns."],
         ["Copy each 1 into the K-map cell with the same number:" + img(key + "-kmap", "K-map"),
-         f"Rows are {names[0]}, columns are {''.join(names[1:])} in the order 00, 01, 11, 10 (only one bit changes between neighbours). The small number in each cell is the row number."],
+         _kmap_axes(names) + " The small number in each cell is the truth-table row number."],
     ]
     return steps, ms
 

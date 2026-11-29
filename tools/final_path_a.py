@@ -28,7 +28,7 @@ q("plan-1", "Read me first", f"""
  ["4", "Asynchronous circuit: transition table, flow table, stability", "7.1"]])}
 <h3>The path</h3>
 {table(["Part", "Slides", "After it you can", "Priority"], [
- ["2 · Combinational logic", "L4–6, 9, 10", "put a function on a multiplexer or decoder, K-map it, build it from NAND / NOR, <b>design a circuit from a description in words</b>", "★★★ multiplexers, K-maps and design questions, ★★ the rest"],
+ ["2 · Combinational logic", "L4–6, 9, 10", "put a function on a multiplexer or decoder, K-map it, build it from NAND / NOR, <b>do a whole exam question from a circuit drawing</b>", "★★★ multiplexers, K-maps and the whole exam question, ★★ the rest"],
  ["3 · Latches and flip-flops", "L11–12", "trace any latch or flip-flop, write the excitation table from memory", "★★★"],
  ["4 · Clocked circuits", "L13–16", "analyse a circuit, design a sequence detector (Mealy and Moore), <b>design any clocked circuit from words</b>", "★★★"],
  ["5 · Counters", "L17–18", "design any synchronous counter, build ripple and BCD counters", "★★★"],
@@ -39,9 +39,9 @@ q("plan-1", "Read me first", f"""
 <h3>Design questions: what the exam really asks</h3>
 <p>The real paper says <b>“Design a…”</b> three times. A design question gives you <b>words</b> and wants a <b>drawn circuit</b>. Knowing the ideas is not enough: you have to run the whole chain yourself, on paper.</p>
 $$\\text{{words}} \\;\\to\\; \\text{{table}} \\;\\to\\; \\text{{K-map}} \\;\\to\\; \\text{{equation}} \\;\\to\\; \\text{{drawing}}$$
-<ul><li><b>2.7</b> is the chain for gates, multiplexers and decoders. <b>4.5</b> is the chain for flip-flop circuits. Both start from a description in words.</li>
+<ul><li><b>2.7</b> is the whole combinational question in the shape of the real paper: a <b>circuit drawing</b>, then parts (a) to (d) with the marks. <b>4.5</b> is the chain for flip-flop circuits, from a description in words.</li>
 <li>Every design solution on this site now ends with the <b>logic diagram</b>: the gates and flip-flops as you would draw them in the exam.</li>
-<li>Questions called <b>“Design in words”</b> are this type. Questions called <b>“More practice”</b> are extra goes at each topic.</li></ul>
+<li>Questions called <b>“Full question”</b> are a whole exam question, all parts on one screen. Questions called <b>“Design in words”</b> start from a description. Questions called <b>“More practice”</b> are extra goes at each topic.</li></ul>
 <h3>How to study it</h3>
 <ol><li><b>Paper first, always.</b> The exam is hand-written. Do the whole question on paper, <b>including the drawing</b>, before you reveal a step (Space = next step).</li>
 <li>On a phone, <b>tap any diagram</b> to see it full size. Tap again to shrink it.</li>
@@ -50,7 +50,7 @@ $$\\text{{words}} \\;\\to\\; \\text{{table}} \\;\\to\\; \\text{{K-map}} \\;\\to\
 <li>Press <b>Similar question</b> (S) and do it again with new numbers. Mark <b>Got it</b> only if you could redo it from a blank page.</li>
 <li>Questions in <b>bold</b> in the contents are the real 23/24 exam parts.</li>
 <li>Finish with <b>Exam papers</b>: the two 5-question mocks first, then the real 23/24 paper.</li></ol>
-<p><b>Short on time?</b> Do 2.5, 2.7, 3.3, 3.4, 4.1, 4.2, 4.3, 4.5, 5.1, 5.2, 6.2, 6.5, 7.1, then the 5-question mocks. That is multiplexers, the two design-question topics, and the main method from each of the five sequential blocks.</p>
+<p><b>Short on time?</b> Do 2.5, 2.7, 3.3, 3.4, 4.1, 4.2, 4.3, 4.5, 5.1, 5.2, 6.2, 6.5, 7.1, then the 5-question mocks. That is multiplexers, the whole exam-style combinational question, the clocked design questions, and the main method from each of the five sequential blocks.</p>
 <p><b>Homework 2</b> is due after the final (same note), so it can wait until the exam is done.</p>
 <p><b>Not here:</b> number systems, binary arithmetic, codes and adders (Lectures 1 to 3, 7 to 8). They were the mid-term and are on the <a href="../index.html">mid-term site</a>.</p>
 """, [], "", page=True)
