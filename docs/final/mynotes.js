@@ -31,6 +31,9 @@ window.MYNOTES = [
     '$$Q = (R + Q\')\' \\qquad Q\' = (S + Q)\'$$',
     '<b>S</b> = set (make Q = 1)',
     '<b>R</b> = reset (make Q = 0)',
-    '$Q\'$ = the opposite of Q'
+    '$Q\'$ = the opposite of Q',
+    '<mark>NAND latch: same idea, but the inputs are flipped (active low). A <b>0</b> does the action.</mark>',
+    'NAND table ($S\'R\'$): 11 hold · 01 set · 10 reset · <b>00 not allowed</b>',
+    'Example: Q = 1, $S\'R\'$ = 10, 11, 01, 11, 10, 11 → Q = 0, 0, 1, 1, 0, 0'
   ]}
 ];
