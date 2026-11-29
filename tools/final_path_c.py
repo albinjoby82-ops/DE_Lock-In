@@ -181,6 +181,64 @@ q("dec-3", "More practice: two functions, one decoder", *dec2("dec-3", {"F1": [0
 # ===================================================================== extra practice · latches and flip-flops
 at("f1")
 q("lat-3", "More practice: trace a NOR latch", *A.lat([(1, 0), (0, 0), (0, 1), (0, 0), (1, 0), (0, 0)], 0), sim=A.lat([(0, 1), (1, 1), (1, 0), (1, 1), (1, 1), (0, 1)], 1, True))
+
+
+def _settle(s_, r_, q0, nand_=False):
+    """Run the two cross-coupled gates one at a time until nothing changes. Returns the rows and the final Q, Q'."""
+    q, qn, rows = q0, 1 - q0, []
+    for _ in range(6):
+        if nand_:
+            nq = 1 - (s_ & qn)
+            nqn = 1 - (r_ & nq)
+        else:
+            nq = 1 - (r_ | qn)
+            nqn = 1 - (s_ | nq)
+        rows.append((q, qn, nq, nqn))
+        if (nq, nqn) == (q, qn):
+            break
+        q, qn = nq, nqn
+    return rows, q, qn
+
+
+def latch_eq(s_, r_, q0):
+    rows, q, qn = _settle(s_, r_, q0)
+    st = [["Write the two gate equations. Each NOR gate gets one input and the other gate's output:" + DD("Q = (R + Q')' \\qquad Q' = (S + Q)'"),
+           "A NOR output is 1 only when <b>both</b> its inputs are 0."],
+          [f"Start from Q = {q0}, Q' = {1 - q0} and put in S = {s_}, R = {r_}. Work the top gate, then the bottom gate with the new Q, and repeat until nothing changes:" +
+           table(["Pass", "Q before", "Q' before", "Q = (R + Q')'", "Q' = (S + Q)'"],
+                 [[i + 1, a, b, f"({r_} + {b})' = <b>{c}</b>", f"({s_} + {c})' = <b>{e}</b>"] for i, (a, b, c, e) in enumerate(rows)]),
+           "When a pass gives the same Q and Q' you put in, the latch has settled."],
+          [f"It settles at <b>Q = {q}, Q' = {qn}</b>." + (" S = 1 forced Q to 1: <b>set</b>." if s_ else " R = 1 forced Q to 0: <b>reset</b>." if r_ else " Nothing was pushing, so Q kept its old value: <b>hold</b>."),
+           "Q and Q' come out as opposites, as they should. With S = R = 1 they would both be 0."]]
+    return (f"<p>A NOR SR latch has Q = {q0}. The inputs change to S = {s_}, R = {r_}. Use the gate equations to show what Q settles to.</p>", st, f"Q = {q}, Q' = {qn}")
+
+
+at("f1")
+q("lat-4", "Exam form: draw the latch and give its table",
+  "<p>Draw the logic diagram of an SR latch built from two NOR gates. Give its function table and explain which row is not allowed.</p>",
+  [["Draw two NOR gates. Feed <b>Q back into the bottom gate</b> and <b>Q' back into the top gate</b>. R goes into the gate that makes Q, S into the gate that makes Q':" + img(seq("sr-latch-nor"), "NOR SR latch", True),
+    "The cross-coupling is what makes it remember: each gate holds the other one in place."],
+   ["Function table:" + table(["S R", "Q next", "Action"], [["0 0", "Q", "hold (no change)"], ["1 0", "1", "set"], ["0 1", "0", "reset"], ["1 1", "Q = Q' = 0", "not allowed"]]),
+    "Learn it as: S sets, R resets, 0 0 holds."],
+   ["<b>S = R = 1 is not allowed:</b> both NOR gates have a 1 in, so Q = Q' = 0. Q and Q' are no longer opposites. If S and R then drop to 0 together, the result cannot be predicted.",
+    "Write both halves: the outputs are wrong while 11 is held, and the next state is unknown afterwards."]],
+  "Two cross-coupled NOR gates · 00 hold · 10 set · 01 reset · 11 not allowed",
+  sim=("<p>Draw an SR latch built from two <b>NAND</b> gates (the S'R' latch). Give its function table and say which input is not allowed.</p>",
+       [["Same shape as the NOR latch: two gates, each output fed back into the other gate, but the gates are <b>NAND</b>. The inputs are called S' and R' because they work when they are <b>0</b> (active low).",
+         "A NAND output is forced to 1 by any 0 input, so a 0 is what pushes the latch."],
+        ["Function table:" + table(["S' R'", "Q next", "Action"], [["1 1", "Q", "hold"], ["0 1", "1", "set"], ["1 0", "0", "reset"], ["0 0", "Q = Q' = 1", "not allowed"]]),
+         "It is the NOR table with every input flipped."],
+        ["<b>S' = R' = 0 is not allowed:</b> both outputs go to 1, so Q and Q' are no longer opposites.", "The banned row is now 00 instead of 11."]],
+       "Two cross-coupled NAND gates · 11 hold · 01 set · 10 reset · 00 not allowed"))
+q("lat-5", "Exam form: prove it with the gate equations", *latch_eq(1, 0, 0), sim=latch_eq(0, 1, 1))
+q("lat-6", "Exam form: trace a NAND latch", *A.lat([(1, 1), (0, 1), (1, 1), (1, 0), (1, 1), (0, 1)], 0, True), sim=A.lat([(1, 0), (1, 1), (0, 1), (1, 1), (1, 0), (1, 1)], 1, True))
+for s_, r_, q0 in [(1, 0, 0), (1, 0, 1), (0, 1, 0), (0, 1, 1), (0, 0, 0), (0, 0, 1)]:  # gate equations agree with the table
+    _, qq, qqn = _settle(s_, r_, q0)
+    assert (qq, qqn) == ({(1, 0): (1, 0), (0, 1): (0, 1)}.get((s_, r_), (q0, 1 - q0)))
+for s_, r_, q0 in [(0, 1, 0), (0, 1, 1), (1, 0, 0), (1, 0, 1), (1, 1, 0), (1, 1, 1)]:  # NAND: 0 on S' sets
+    _, qq, qqn = _settle(s_, r_, q0, True)
+    assert (qq, qqn) == ({(0, 1): (1, 0), (1, 0): (0, 1)}.get((s_, r_), (q0, 1 - q0)))
+
 at("f2")
 q("lf-3", "More practice: latch against flip-flop", *A.lff("111110000110011111000111", "lf-3"), sim=A.lff("000110000111100000111001", "lf-4"))
 at("f3")
