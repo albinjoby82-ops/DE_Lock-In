@@ -50,6 +50,8 @@ window.MYNOTES = [
     + '<tr><td>D</td><td>copies D</td><td>$Q^+ = D$</td></tr>'
     + '<tr><td>JK</td><td>00 hold · 01 reset · 10 set · 11 <b>toggle</b></td><td>$Q^+ = JQ\' + K\'Q$</td></tr>'
     + '<tr><td>T</td><td>T = 1 toggle · T = 0 hold</td><td>$Q^+ = T \\oplus Q$</td></tr></tbody></table>',
-    '<mark class="red"><b>Toggle</b> = Q flips to the opposite value at the edge: 0 → 1, 1 → 0.</mark>'
+    '<mark class="red"><b>Toggle</b> = Q flips to the opposite value at the edge: 0 → 1, 1 → 0.</mark>',
+    '<mark>These are the <b>same</b> equation: XOR both sides with Q and D and T swap places.</mark> $$D = T \\oplus Q \\quad\\Longleftrightarrow\\quad T = D \\oplus Q$$',
+    'Write it as <b>input of the flip-flop you have = …</b> Have D → $D = T \\oplus Q$. Have T → $T = D \\oplus Q$.'
   ]}
 ];
