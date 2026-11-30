@@ -44,5 +44,12 @@ window.MYNOTES = [
     '<mark><b>Q latch:</b> if D changes while CLK is high, that change happens on Q latch too.</mark>',
     '<mark><b>Q flip-flop:</b> shows whatever D is when CLK drops from high to low, then holds it until the next drop.</mark>',
     '<img src="fig/lf-3-a.svg" alt="CLK, D, Q latch and Q flip-flop waveforms" style="width:100%;height:auto;display:block;margin:6px 0">'
+  ]},
+  {topic: 'D, JK and T flip-flops', items: [
+    '<table class="tt small red"><thead><tr><th>Flip-flop</th><th>What it does at the edge</th><th>Characteristic equation</th></tr></thead><tbody>'
+    + '<tr><td>D</td><td>copies D</td><td>$Q^+ = D$</td></tr>'
+    + '<tr><td>JK</td><td>00 hold · 01 reset · 10 set · 11 <b>toggle</b></td><td>$Q^+ = JQ\' + K\'Q$</td></tr>'
+    + '<tr><td>T</td><td>T = 1 toggle · T = 0 hold</td><td>$Q^+ = T \\oplus Q$</td></tr></tbody></table>',
+    '<mark class="red"><b>Toggle</b> = Q flips to the opposite value at the edge: 0 → 1, 1 → 0.</mark>'
   ]}
 ];
