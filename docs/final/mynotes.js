@@ -27,7 +27,8 @@ window.MYNOTES = [
     + '<tr><td>11</td><td>$I_3$</td><td>$m_6 = 1$</td><td>$m_7 = 1$</td><td><b>1</b></td></tr></tbody></table>'
     + '<table class="tt small" style="margin-top:10px"><thead><tr><th>F pair</th><th>Connect</th></tr></thead><tbody>'
     + '<tr><td>0, 0</td><td><b>0</b></td></tr><tr><td>1, 1</td><td><b>1</b></td></tr>'
-    + '<tr><td>0, 1</td><td><b>z</b></td></tr><tr><td>1, 0</td><td><b>z\'</b></td></tr></tbody></table>'
+    + '<tr><td>0, 1</td><td><b>z</b></td></tr><tr><td>1, 0</td><td><b>z\'</b></td></tr></tbody></table>',
+    '<mark class="red"><b>Mux table rows go in normal binary order: 00, 01, 10, 11.</b> Not Gray code like a K-map (00, 01, 11, 10).</mark> The row number is the input number: $xy = 10$ → $I_2$, $xy = 11$ → $I_3$.'
   ]},
   {topic: 'SR latch', items: [
     '<mark>Two NOR gates. Each gate\'s output is wired back into the other gate.</mark>',
