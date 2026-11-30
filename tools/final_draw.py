@@ -28,7 +28,13 @@ def sop_terms(expr):
     return out
 
 
+XOR2 = re.compile(r"([A-Za-z][0-9]*'?)\^([A-Za-z][0-9]*'?)")
+
+
 def _terms(expr):
+    x = XOR2.fullmatch(expr.replace(" ", ""))
+    if x:  # "T ^ Q" → one XOR gate
+        return ("XOR", [x.group(1), x.group(2)])
     t = sop_terms(expr)
     return [[expr]] if t is None else t  # anything else is drawn as one labelled wire
 
@@ -45,6 +51,9 @@ def net_dims(terms):
     """(width, up, down) of the network that net() draws, measured from its output point."""
     if isinstance(terms, str):
         return 16 + STUB, 16, 16
+    if isinstance(terms, tuple):
+        lw = max(len(uni(l)) for l in terms[1]) * 10 + 8
+        return lw + STUB + GW, _andh(2) / 2, _andh(2) / 2
     lw = _lw(terms)
     if len(terms) == 1:
         t = terms[0]
@@ -63,6 +72,13 @@ def net(s, xr, y, terms):
     def lab(x, yy, t):
         s.text(x - 6, yy + 6, uni(t), size=17, anchor="end", weight="bold")
 
+    if isinstance(terms, tuple):
+        h = _andh(2)
+        g = Gate(s, terms[0], xr - GW, y - h / 2, 2, h=h)
+        for p, l in zip(g.ins, terms[1]):
+            s.line([(p[0] - STUB, p[1]), p])
+            lab(p[0] - STUB, p[1], l)
+        return
     if isinstance(terms, str) or (len(terms) == 1 and len(terms[0]) == 1):
         t = terms if isinstance(terms, str) else terms[0][0]
         s.line([(xr - STUB, y), (xr, y)])

@@ -241,21 +241,74 @@ topic("f3", "D, JK and T flip-flops", "Lectures 11–12, slides 34–39", pri=3,
       learn=f"""<p>A flip-flop stores 1 bit (Q) and changes only at the clock edge. Q<sup>+</sup> means "Q after the next edge".</p>
 {img(seq("ff-symbols"), "flip-flops", True)}
 {table(["Flip-flop", "What it does at the edge", "Characteristic equation"], [["D", "copies D", M("Q^+ = D")], ["JK", "00 hold · 01 reset · 10 set · 11 <b>toggle</b>", M("Q^+ = JQ' + K'Q")], ["T", "T = 1 toggle · T = 0 hold", M("Q^+ = T ^ Q")]])}
-<p><b>How to remember JK:</b> it is an SR flip-flop (J = set, K = reset) where the banned 11 input now means toggle. A T flip-flop is a JK with J and K tied together.</p>""",
+<p><b>How to remember JK:</b> it is an SR flip-flop (J = set, K = reset) where the banned 11 input now means toggle. A T flip-flop is a JK with J and K tied together.</p>
+<p><b>Build one flip-flop from another</b> (6 versions, one method): write the Q<sup>+</sup> you want, then make the one you have produce it. Have D → D = wanted Q<sup>+</sup>. Have T → T = 1 when Q must change. Have JK → match J Q' + K' Q.</p>
+{table(["You have", "You want", "Connect"], [["D", "T", M("D = T ^ Q")], ["T", "D", M("T = D ^ Q")], ["JK", "T", M("J = K = T")], ["JK", "D", M("J = D, K = D'")], ["D", "JK", M("D = JQ' + K'Q")], ["T", "JK", M("T = JQ' + KQ")]], "tt small")}""",
       check=("Q = 1. What is Q<sup>+</sup> for (a) JK = 01 (b) JK = 11 (c) T = 1 (d) D = 1?", "(a) <b>0</b> reset · (b) <b>0</b> toggle · (c) <b>0</b> toggle · (d) <b>1</b>."))
 q("t5-1", "Follow a JK flip-flop", *tr("JK", [(1, 0), (0, 0), (1, 1), (0, 1), (1, 1), (1, 1), (0, 0), (1, 0)]), sim=tr("T", [1, 1, 0, 1, 0, 0, 1, 1]))
 for kind_, e_ in (("T", "T ^ Q"), ("JK", "JQ' + K'Q")):  # check the conversion claims below on every row
     for m in range(8):
         env = {"T": m & 1, "J": (m >> 1) & 1, "K": m & 1, "Q": m >> 2}
         assert ev(e_, env) == (env["Q"] ^ env["T"] if kind_ == "T" else jk(env["J"], env["K"], env["Q"]))
-q("ff-1", "Make a T flip-flop from a D flip-flop", "<p>You only have D flip-flops. Build a T flip-flop from one.</p>",
-  [["Write what you want: a T flip-flop gives" + DD("Q^+ = T ^ Q"), "Start from the characteristic equation of the flip-flop you want."],
-   ["Write what you have: a D flip-flop gives" + DD("Q^+ = D"), "Whatever sits on D at the edge becomes the next Q."],
-   ["So put the wanted next state on D:" + DD("D = T ^ Q") + "<p>One XOR gate, fed by T and the flip-flop's own Q.</p>", "T = 0 → D = Q, it holds. T = 1 → D = Q', it toggles."]],
-  M("D = T ^ Q"),
-  sim=("<p>You only have D flip-flops. Build a JK flip-flop from one.</p>",
-       [["Wanted:" + DD("Q^+ = JQ' + K'Q"), "The JK characteristic equation."], ["A D flip-flop gives " + M("Q^+ = D") + ", so:" + DD("D = JQ' + K'Q") + "<p>Two AND gates, one OR gate, an inverter for K.</p>", "Check JK = 11: D = Q' + 0 = Q', toggle. JK = 00: D = 0 + Q = Q, hold."]],
-       M("D = JQ' + K'Q")))
+# ---- converting one flip-flop into another: all six versions, one method
+WANT = {"D": "D", "T": "T ^ Q", "JK": "JQ' + K'Q"}  # the Q+ each flip-flop gives
+CONV = {  # (have, want): {input of the one you have: what to connect}
+    ("D", "T"): {"D": "T ^ Q"}, ("D", "JK"): {"D": "JQ' + K'Q"},
+    ("T", "D"): {"T": "D ^ Q"}, ("T", "JK"): {"T": "JQ' + KQ"},
+    ("JK", "T"): {"J": "T", "K": "T"}, ("JK", "D"): {"J": "D", "K": "D'"},
+}
+HAVE_GIVES = {"D": lambda i, q: i["D"], "T": lambda i, q: i["T"] ^ q, "JK": lambda i, q: jk(i["J"], i["K"], q)}
+for (hv, wn), con in CONV.items():  # every conversion must behave exactly like the wanted flip-flop
+    for m in range(8):
+        env = {"Q": m >> 2, "J": (m >> 1) & 1, "K": m & 1, "D": m & 1, "T": m & 1}
+        ins = {pin: ev(e, env) for pin, e in con.items()}
+        assert HAVE_GIVES[hv](ins, env["Q"]) == ev(WANT[wn], env), (hv, wn, m)
+
+
+def conv(hv, wn):
+    key = f"ffc-{hv}-{wn}".lower()
+    fig_seq(key, hv, [("Q", CON := CONV[(hv, wn)])], title=f"{wn} flip-flop built from a {hv} flip-flop")
+    ans = " · ".join(M(f"{pin} = {e}") for pin, e in CON.items())
+    st = [[f"Write what you want: a {wn} flip-flop gives" + DD("Q^+ = " + WANT[wn]),
+           "Start from the characteristic equation of the flip-flop you want."]]
+    if hv == "D":
+        st.append(["You have a D flip-flop, which copies D:" + DD("Q^+ = D") + "So put the wanted next state on D:" + DD(f"D = {CON['D']}"),
+                   "Whatever sits on D at the edge becomes the next Q."])
+    elif hv == "T":
+        st.append(["You have a T flip-flop. It flips when T = 1, so T = 1 exactly when Q must change:" + DD(r"T = Q^{+} \oplus Q"),
+                   "T = 0 holds, T = 1 toggles. So T must be 1 on every row where Q⁺ differs from Q."])
+        if wn == "D":
+            st.append(["Q⁺ = D here, so:" + DD(f"T = {CON['T']}"), "D = Q → T = 0, hold. D ≠ Q → T = 1, flip to D."])
+        else:
+            st.append(["Split on Q:<ul><li>Q = 0: JK wants Q⁺ = J. It changes when J = 1, so T = J.</li><li>Q = 1: JK wants Q⁺ = K'. It changes when K = 1, so T = K.</li></ul>" + DD(f"T = {CON['T']}"),
+                       "Use J when Q = 0 and K when Q = 1. That is the JK excitation table read off directly."])
+    else:
+        st.append(["You have a JK flip-flop. Write the wanted Q⁺ in the JK shape, one part with Q' and one with Q:" + DD(r"Q^{+} = J\,Q' + K'\,Q"),
+                   "Whatever multiplies Q' is J. Whatever multiplies Q is K'."])
+        if wn == "T":
+            st.append(["Expand the XOR:" + DD("T ^ Q = TQ' + T'Q") + "Match: J = T and K' = T', so" + DD("J = T, \\quad K = T"),
+                       "Just tie J and K together and call it T. JK = 11 toggles, 00 holds."])
+        else:
+            st.append(["Write D in the same shape:" + DD("D = DQ' + DQ") + "Match: J = D and K' = D, so" + DD("J = D, \\quad K = D'"),
+                       "D = 1 → JK = 10, set. D = 0 → JK = 01, reset. One inverter."])
+    gates = {("D", "T"): "One XOR gate, fed by T and the flip-flop's own Q.",
+             ("T", "D"): "One XOR gate, fed by D and the flip-flop's own Q.",
+             ("D", "JK"): "Two AND gates, one OR gate. Q and Q' come back from the flip-flop's outputs.",
+             ("T", "JK"): "Two AND gates, one OR gate. Q and Q' come back from the flip-flop's outputs.",
+             ("JK", "T"): "No gates: one wire T to both J and K.",
+             ("JK", "D"): "One inverter: D to J, D' to K."}[(hv, wn)]
+    st.append(["Draw it:" + img(key, f"{wn} from {hv}") + f"<p>{gates}</p>",
+               "Wires with the same name are joined. Check one row: put in a value and see the right Q⁺ come out."])
+    pr = f"<p>You only have {hv} flip-flops. Build a {wn} flip-flop from one.</p>"
+    return pr, st, ans
+
+
+q("ff-1", "Make a T flip-flop from a D flip-flop", *conv("D", "T"), sim=conv("T", "D"))
+q("ff-2", "Make a JK flip-flop from a D flip-flop", *conv("D", "JK"), sim=conv("T", "JK"))
+q("ff-3", "Make a D flip-flop from a T flip-flop", *conv("T", "D"), sim=conv("D", "T"))
+q("ff-4", "Make a JK flip-flop from a T flip-flop", *conv("T", "JK"), sim=conv("D", "JK"))
+q("ff-5", "Make a T flip-flop from a JK flip-flop", *conv("JK", "T"), sim=conv("JK", "D"))
+q("ff-6", "Make a D flip-flop from a JK flip-flop", *conv("JK", "D"), sim=conv("JK", "T"))
 
 topic("f4", "Excitation tables", "Lectures 14–16, slides 14–16 · inside 23/24 Q3", pri=3,
       learn=f"""<p>The characteristic table says: "these inputs → what happens?" (used for <b>analysis</b>).</p>
