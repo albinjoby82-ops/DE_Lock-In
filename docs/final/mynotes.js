@@ -53,5 +53,15 @@ window.MYNOTES = [
     '<mark class="red"><b>Toggle</b> = Q flips to the opposite value at the edge: 0 → 1, 1 → 0.</mark>',
     '<mark>These are the <b>same</b> equation: XOR both sides with Q and D and T swap places.</mark> $$D = T \\oplus Q \\quad\\Longleftrightarrow\\quad T = D \\oplus Q$$',
     'Write it as <b>input of the flip-flop you have = …</b> Have D → $D = T \\oplus Q$. Have T → $T = D \\oplus Q$.'
+  ]},
+  {topic: 'Self-correcting (self-starting) counter', items: [
+    '<mark><b>Self-correcting</b> = if the counter lands in an unused state, it finds its own way back into the normal count.</mark>',
+    'Why: at power-on (or after noise) the flip-flops can start in <b>any</b> state, even one you never designed for.',
+    '<table class="tt small"><thead><tr><th>Unused state goes…</th><th>Verdict</th></tr></thead><tbody>'
+    + '<tr><td>110 → 010 (back in the count)</td><td>✓ self-correcting</td></tr>'
+    + '<tr><td>110 → 111 → 000 (2 clocks, still gets back)</td><td>✓ self-correcting</td></tr>'
+    + '<tr><td>110 → 111 → 110 → … (loops forever)</td><td>✗ lock-up</td></tr></tbody></table>',
+    '<b>How to check:</b> 1. list the unused states · 2. put each into your J and K equations · 3. JK rule: 00 hold · 01 reset · 10 set · 11 toggle · 4. every unused state reaches a real count state → <b>self-correcting</b>',
+    'Example (0 → 4 counter, $J_A = BC,\\ K_A = 1,\\ J_B = K_B = C,\\ J_C = A\',\\ K_C = 1$): 101 → 010, 110 → 010, 111 → 000 ✓'
   ]}
 ];
