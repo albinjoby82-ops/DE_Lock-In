@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340" font-family="Helvetica, Arial, sans-serif">
+<rect width="680" height="340" fill="#fff"/>
+<g stroke="#9a9a9a" stroke-width="1" stroke-dasharray="4 4" fill="none">
+<path d="M150 30 V295"/><path d="M230 30 V295"/><path d="M310 30 V295"/><path d="M390 30 V295"/><path d="M470 30 V295"/><path d="M550 30 V295"/>
+</g>
+<g font-size="13" fill="#555" text-anchor="middle">
+<text x="130" y="20">000</text><text x="190" y="20">001</text><text x="270" y="20">010</text><text x="350" y="20">011</text><text x="430" y="20">100</text><text x="510" y="20">101</text><text x="585" y="20">110</text>
+</g>
+<g font-size="16" font-weight="bold" text-anchor="end">
+<text x="92" y="62" fill="#111">CLK</text><text x="92" y="132" fill="#185FA5">Q₀</text><text x="92" y="202" fill="#0F6E56">Q₁</text><text x="92" y="272" fill="#993C1D">Q₂</text>
+</g>
+<path d="M110 70 H150 V40 H190 V70 H230 V40 H270 V70 H310 V40 H350 V70 H390 V40 H430 V70 H470 V40 H510 V70 H550 V40 H590 V70 H620" fill="none" stroke="#111" stroke-width="2"/>
+<path d="M110 140 H150 V110 H230 V140 H310 V110 H390 V140 H470 V110 H550 V140 H620" fill="none" stroke="#185FA5" stroke-width="2.5"/>
+<path d="M110 210 H230 V180 H390 V210 H550 V180 H620" fill="none" stroke="#0F6E56" stroke-width="2.5"/>
+<path d="M110 280 H390 V250 H620" fill="none" stroke="#993C1D" stroke-width="2.5"/>
+<g fill="none" stroke-width="2"><circle cx="230" cy="140" r="5" stroke="#185FA5"/><circle cx="390" cy="140" r="5" stroke="#185FA5"/><circle cx="550" cy="140" r="5" stroke="#185FA5"/><circle cx="390" cy="210" r="5" stroke="#0F6E56"/></g>
+<g font-size="13" fill="#555"><text x="630" y="132">f / 2</text><text x="630" y="202">f / 4</text><text x="630" y="272">f / 8</text></g>
+<text x="340" y="325" font-size="13" fill="#555" text-anchor="middle">Count up (Q' to the next clock). Circle = a line falls, so the line below it flips at that edge.</text>
+</svg>

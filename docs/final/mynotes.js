@@ -77,6 +77,14 @@ window.MYNOTES = [
     '<b>Design it, 5 steps:</b> 1. n boxes in a row ($Q_0$ on the left) · 2. toggle wiring on each · 3. CLK into the first only · 4. Q (down) or Q\' (up) into the next clock · 5. label $Q_0, Q_1, Q_2$. No state table, no K-map.',
     '<img src="fig/e19-q2b-circuit.svg" alt="3-bit ripple count-down counter, JK flip-flops" style="width:100%;height:auto;display:block;margin:6px 0">',
     'Waveforms: $Q_0$ flips every clock edge, $Q_1$ every 2, $Q_2$ every 4 → frequency halves each stage: $f/2,\\ f/4,\\ f/8$.',
-    '<b>"Explain how it works", 3 lines:</b> each flip-flop toggles (J = K = 1) · $Q_0$ is clocked by the pulses, each later stage by the previous Q, so it flips when that Q goes 0 → 1 (a borrow) · counts 7 → 0 and the change ripples down the chain.'
+    '<b>"Explain how it works", 3 lines:</b> each flip-flop toggles (J = K = 1) · $Q_0$ is clocked by the pulses, each later stage by the previous Q, so it flips when that Q goes 0 → 1 (a borrow) · counts 7 → 0 and the change ripples down the chain.',
+    '<mark><b>Waveforms, count up</b> (Q\' to the next clock), from 000:</mark> $Q_0$ flips on every edge · $Q_1$ flips when $Q_0$ <b>falls</b> · $Q_2$ flips when $Q_1$ <b>falls</b>. (Count down: each line flips when the one above it <b>rises</b>.)'
+    + '<img src="fig/note-ripple-up-wave.svg" alt="CLK, Q0, Q1, Q2 waveforms counting up from 000" style="width:100%;height:auto;display:block;margin:6px 0">',
+    '<mark class="red"><b>"Explain how it can be used as a frequency divider"</b></mark>'
+    + '<ol style="margin:4px 0 0;padding-left:1.3em"><li>Each flip-flop toggles once per clock edge it receives, so its output does <b>one full cycle for every two input cycles</b>.</li>'
+    + '<li>So each stage <b>halves</b> the frequency of the signal clocking it: $Q_0 = f/2,\\ Q_1 = f/4,\\ Q_2 = f/8$.</li>'
+    + '<li>To divide the clock by $2^n$, take the output of stage $n$.</li></ol>'
+    + '$$f_{Q_{n-1}} = \\frac{f_{\\text{CLK}}}{2^{n}}$$'
+    + 'Example: 1 kHz clock → 500 Hz at $Q_0$, 250 Hz at $Q_1$, 125 Hz at $Q_2$.'
   ]}
 ];

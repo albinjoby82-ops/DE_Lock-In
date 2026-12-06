@@ -8,6 +8,7 @@ and final_papers.py (23/24 paper + mocks). Builders are in final_q.py,
 final_more.py and final_design.py; circuit drawings in final_draw.py.
 Every answer is computed and asserted there.
 """
+import shutil
 import glob, hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -68,6 +69,14 @@ for src in set(re.findall(r'<img src=\\"([^"\\]+)\\"', blob)):
 nq = sum(1 for q in ids.values() if not q.get("page"))
 nsim = sum(len(q.get("sims", ())) + ("sim" in q) for q in ids.values())
 used = {os.path.basename(s) for s in re.findall(r'fig/([^"\\]+\.svg)', blob)}
+# figures the "Notes as we go" pop-up shows: hand-drawn ones are copied in from tools/note_figs, and none may go missing
+for f in glob.glob(os.path.join(HERE, "note_figs", "*.svg")):
+    shutil.copy(f, os.path.join(OUT, "fig", os.path.basename(f)))
+with open(os.path.join(OUT, "mynotes.js"), encoding="utf8") as f:
+    note_figs = set(re.findall(r'fig/([^"\'\\]+\.svg)', f.read()))
+for nf in note_figs:
+    assert os.path.exists(os.path.join(OUT, "fig", nf)), "the notes pop-up shows a missing figure: " + nf
+used |= note_figs
 for f in glob.glob(os.path.join(OUT, "fig", "*.svg")):  # drop figures nothing points at
     if os.path.basename(f) not in used:
         os.remove(f)
