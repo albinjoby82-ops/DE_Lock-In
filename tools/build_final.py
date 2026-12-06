@@ -18,7 +18,8 @@ sys.path.insert(0, HERE)
 import final_site as site  # noqa: E402
 import final_path_a, final_path_b, final_path_c, final_papers  # noqa: E402,F401
 import final_demos  # noqa: E402,F401  (the "Try it" boxes at the top of the notes)
-import final_trim  # noqa: E402  (cuts the path down to what the three real papers ask)
+import final_types  # noqa: E402,F401  (the three real papers: worked parts, question types, the exam path)
+import final_trim  # noqa: E402  (everything that is not on the exam path moves to Off path)
 
 final_trim.apply()
 MODES = ("path", "types", "papers", "off")

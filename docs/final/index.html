@@ -201,7 +201,7 @@ table.tt{border-collapse:collapse;margin:0 auto;font-size:17px;line-height:1.4;b
 </div>
 <button class="nbtn" id="nbtn">✎ Notes</button>
 <div class="npanel" id="npanel"></div>
-<script src="data.js?v=d2881f26"></script>
+<script src="data.js?v=1ef90170"></script>
 <script src="mynotes.js?v=11"></script>
 <script src="demos.js?v=9b4c536e"></script>
 <script>
@@ -212,9 +212,9 @@ try{mode=localStorage.getItem(KEY+'-mode')||'path'}catch(e){}
 if(!window.DATA[mode]||!window.DATA[mode].length)mode='path';
 // flatten every question into one numbered list: part.topic.question
 function load(){
-  D=window.DATA[mode];list=[];
+  D=window.DATA[mode];list=[];var off=(D[0]&&D[0].title==='Start here')?0:1;
   D.forEach(function(p,pi){p.topics.forEach(function(t,ti){t.qs.forEach(function(q,qi){
-    list.push({p:p,t:t,q:q,pi:pi+1,ti:ti+1,qi:qi+1,num:(pi+1)+'.'+(ti+1)+'.'+(qi+1),first:qi===0});
+    list.push({p:p,t:t,q:q,pi:pi+off,ti:ti+1,qi:qi+1,num:(pi+off)+'.'+(ti+1)+'.'+(qi+1),first:qi===0});
   })})});
 }
 load();
@@ -236,11 +236,11 @@ function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=c
 function math(node){if(window.renderMathInElement)renderMathInElement(node,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}
 function tidy(node){var ts=node.querySelectorAll('table.tt');for(var k=0;k<ts.length;k++){var rows=ts[k].rows,wide={},i,j;for(i=0;i<rows.length;i++)for(j=0;j<rows[i].cells.length;j++)if(rows[i].cells[j].tagName==='TD'&&rows[i].cells[j].textContent.length>16)wide[j]=1;for(i=0;i<rows.length;i++)for(j=0;j<rows[i].cells.length;j++)if(wide[j])rows[i].cells[j].className='l'}}
 function isExam(q){return /^(pp|e18|e19)-/.test(q.id)}
-function short(ref){var s=ref.replace(/^Exam (\d\d\/\d\d) · /,'Exam $1 ').replace(/ · \d+%$/,'').replace(/^Slides? [\d–]+( exercise)?: /,'');return s.charAt(0).toUpperCase()+s.slice(1)}
+function short(ref){var s=ref.replace(/^Exam (\d\d\/\d\d) · /,'Exam $1 ').replace(/ · \d+%$/,'').replace(/^Slides? [\d–]+( exercise)?: /,'').replace(/^More practice: /,'');return s.charAt(0).toUpperCase()+s.slice(1)}
 function mark(id){return st[id]==='again'?'↺':''}
 function toggleSkip(id){if(st[id]==='skip')delete st[id];else st[id]='skip';save();render()}
 function toggleDone(id){if(st[id]==='done')delete st[id];else st[id]='done';save();render()}
-function col(pi){return 'c'+((pi-1)%6+1)}
+function col(pi){return 'c'+((pi+5)%6+1)}
 function toggleSim(){if(!list[cur].q.sim)return;sim=!sim;shown=0;render();window.scrollTo(0,0)}
 function go(i){cur=Math.max(0,Math.min(list.length-1,i));shown=0;sim=false;sync();document.getElementById('nav').classList.remove('open');render();window.scrollTo(0,0)}
 
@@ -313,7 +313,7 @@ function render(){
     if(t.check){var c=el('div','check','<span class="h">Check.</span> '+t.check.q);
       var cb=el('button','b','Show answer');var ca=el('div','ca',t.check.a);ca.style.display='none';
       cb.onclick=function(){ca.style.display='block';cb.style.display='none'};c.appendChild(cb);c.appendChild(ca);db.appendChild(c)}
-    if(x.first&&!sim)d.open=true;
+    if(x.first&&!sim&&!t.deep)d.open=true;
     v.appendChild(d);
   }
 
@@ -324,7 +324,7 @@ function render(){
   v.appendChild(pr);
 
   var n=q.steps.length, all=shown>n;
-  if(shown===0)v.appendChild(el('div','try','Try it on paper first, then reveal one step at a time.'));
+  if(shown===0)v.appendChild(el('div','try',t.deep&&t.learn?'Deep end: try it on paper first. Stuck? Open the box above the question, or reveal one step at a time.':'Try it on paper first, then reveal one step at a time.'));
   if(shown>0){
     var sol=el('div','sol','<div class="lab">Solution.</div>');
     q.steps.slice(0,shown).forEach(function(s,i){sol.appendChild(el('div','step','<span class="n">'+(i+1)+'.</span><div>'+s.b+(s.why?'<div class="why"><i>Why.</i> '+s.why+'</div>':'')+'</div>'))});

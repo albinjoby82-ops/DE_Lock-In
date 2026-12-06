@@ -2,7 +2,7 @@
 worked 23/24 paper (computed once, used inside topics and as a paper)."""
 from final_more import *
 
-PATH, PAPERS = [], []
+PATH, PAPERS, TYPES = [], [], []
 _cur = {"parts": PATH, "t": None}
 XYZ, ABC, ABCD = list("XYZ"), list("ABC"), list("ABCD")
 
