@@ -409,6 +409,7 @@ function render(keepY){
     var b1=el('button','b pri',shown===0?'Show step 1':(shown<n?'Next step ('+(shown+1)+'/'+n+')':'Show answer'));
     b1.onclick=function(){shown++;render()};row.appendChild(b1);
     var b2=el('button','b','Full solution');b2.onclick=function(){shown=n+1;render()};row.appendChild(b2);
+    if(shown>0){var b3=el('button','b','Hide solution');b3.onclick=function(){shown=0;render()};row.appendChild(b3)}
   }else{
     var g=el('button','b ok','✓ Got it');g.onclick=function(){st[o.id]='done';save();go(cur+1)};row.appendChild(g);
     var a=el('button','b warn','↺ Redo later');a.onclick=function(){st[o.id]='again';save();go(cur+1)};row.appendChild(a);
@@ -437,6 +438,7 @@ function render(keepY){
       if(!all2){
         var c1=el('button','b pri',sh===0?'Show step 1':(sh<n2?'Next step ('+(sh+1)+'/'+n2+')':'Show answer'));c1.onclick=function(){simShown[k]=sh+1;render(true)};r2.appendChild(c1);
         var c2=el('button','b','Full solution');c2.onclick=function(){simShown[k]=n2+1;render(true)};r2.appendChild(c2);
+        if(sh>0){var c6=el('button','b','Hide solution');c6.onclick=function(){simShown[k]=0;render(true)};r2.appendChild(c6)}
       }else{var c3=el('button','b','Hide solution');c3.onclick=function(){simShown[k]=0;render(true)};r2.appendChild(c3)}
       var c4=el('button','b'+(dn?' ok':''),dn?'✓ Done':'Mark done');c4.onclick=function(){if(dn)delete st[key];else st[key]='done';save();render(true)};r2.appendChild(c4);
       var c5=el('button','b bmb'+(bk2?' on':''),bk2?'★ Bookmarked':'☆ Bookmark');c5.onclick=function(){toggleBm(key)};r2.appendChild(c5);
@@ -455,7 +457,7 @@ function render(keepY){
   var pv=el('button','pv'+(cur>0?' '+col(list[cur-1].pi):''),cur>0?'<small>← Previous</small>'+lbl(cur-1):'');pv.disabled=cur===0;pv.onclick=function(){go(cur-1)};pg.appendChild(pv);
   var nx=el('button','nx'+(cur<list.length-1?' '+col(list[cur+1].pi):''),cur<list.length-1?'<small>Next →</small>'+lbl(cur+1):'');nx.disabled=cur===list.length-1;nx.onclick=function(){go(cur+1)};pg.appendChild(nx);
   v.appendChild(pg);
-  v.appendChild(el('div','keys','Space: next step · A: full solution · '+(o.sim?'S: similar question · ':'')+'B: bookmark · ← / →: previous / next problem'));
+  v.appendChild(el('div','keys','Space: next step · A: full solution · H: hide solution · '+(o.sim?'S: similar question · ':'')+'B: bookmark · ← / →: previous / next problem'));
   tidy(v);math(v);if(window.mountDemos)mountDemos(v,t.id);
   if(keepY){window.scrollTo(0,y0);return}
   if(shown>0){var last=v.querySelector(':scope>.sol>.ans')||v.querySelectorAll(':scope>.sol>.step')[shown-1];if(last&&last.scrollIntoView)last.scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -472,6 +474,7 @@ document.addEventListener('keydown',function(e){
   else if(o.page){if(e.key===' '){e.preventDefault();go(cur+1)}}
   else if(e.key===' '){e.preventDefault();if(shown<=n){shown++;render()}}
   else if(e.key==='a'||e.key==='A'){shown=n+1;render()}
+  else if(e.key==='h'||e.key==='H'){if(shown>0){shown=0;render();window.scrollTo(0,0)}}
   else if(e.key==='s'||e.key==='S')toggleSim();
   else if(e.key==='b'||e.key==='B')toggleBm(o.id);
   else if(e.key==='x'||e.key==='X')toggleSkip(o.id);
