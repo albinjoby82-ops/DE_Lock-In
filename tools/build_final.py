@@ -95,6 +95,10 @@ h2 = re.sub(r'<script src="data\.js(\?v=\w+)?"></script>', f'<script src="data.j
 assert h2 != h or ver in h
 assert '<script src="demos.js' in h2, "index.html must load demos.js"
 h2 = re.sub(r'<script src="demos\.js(\?v=\w+)?"></script>', f'<script src="demos.js?v={dver}"></script>', h2)
+with open(os.path.join(OUT, "buddy.js"), "rb") as f:  # the lock-in buddy: stamp it so a new version is fetched
+    bver = hashlib.md5(f.read()).hexdigest()[:8]
+assert '<script src="buddy.js' in h2, "index.html must load buddy.js"
+h2 = re.sub(r'<script src="buddy\.js(\?v=\w+)?"></script>', f'<script src="buddy.js?v={bver}"></script>', h2)
 with open(ip, "w", encoding="utf8") as f:
     f.write(h2)
 print("study path:", sum(len(p["topics"]) for p in site.PATH), "topics,", data["path_n"], "screens")

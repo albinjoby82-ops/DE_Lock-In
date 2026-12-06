@@ -36,14 +36,14 @@ PLAN = f"""
 <li>Then do the <b>three similar questions underneath</b>, on the same page. Tick each one done.</li>
 <li>Tick the page ✓ and move on.</li></ol>
 <h3>Today's checklist</h3>
-{table(["Block", "Two question types", "On"], [
-    ["<b>Block 1</b><br>Combinational", "Question 1: the whole combinational question<br>The decoder question", "every paper<br>two papers"],
-    ["<b>Block 2</b><br>The big design question", "Design a sequence detector<br>Design a counter from its states", "two papers<br>one paper"],
-    ["<b>Block 3</b><br>Counters", "Ripple count-down counter<br>Johnson counter + gates", "every paper<br>one paper"],
-    ["<b>Block 4</b><br>Hazards and asynchronous", "Static hazards<br>Asynchronous circuit: transition table, flow table, stability", "every paper<br>two papers"],
-    ["<b>Block 5</b><br>Memory and transistors", "Functions on a ROM, static against dynamic memory<br>Transmission gate and XOR", "two papers<br>one paper"],
-    ["<b>If time</b>", "A function on a multiplexer", "class hint only"]])}
-<p>Blocks 2 and 4 carry the most marks and take the longest. Do not leave them to the end.</p>
+{table(["Block", "Two question types", "On", "Budget today"], [
+    ["<b>Block 1</b><br>Combinational", "Question 1: the whole combinational question<br>The decoder question", "every paper<br>two papers", "75 min<br>30 min"],
+    ["<b>Block 2</b><br>The big design question", "Design a sequence detector<br>Design a counter from its states", "two papers<br>one paper", "90 min<br>45 min"],
+    ["<b>Block 3</b><br>Counters", "Ripple count-down counter<br>Johnson counter + gates", "every paper<br>one paper", "35 min<br>30 min"],
+    ["<b>Block 4</b><br>Hazards and asynchronous", "Static hazards<br>Asynchronous circuit: transition table, flow table, stability", "every paper<br>two papers", "45 min<br>50 min"],
+    ["<b>Block 5</b><br>Memory and transistors", "Functions on a ROM, static against dynamic memory<br>Transmission gate and XOR", "two papers<br>one paper", "30 min<br>15 min"],
+    ["<b>If time</b>", "A function on a multiplexer", "class hint only", "15 min"]])}
+<p><b>About 7½ hours of work in all.</b> The budget is for the real question plus <b>one</b> similar question on each page. The other similar questions are tomorrow's practice. When a topic's time is up, move on: every topic is worth the same.</p>
 <h3>What the three papers asked</h3>
 {table(["Question type", "18/19", "19/20", "23/24"], [
     ["Combinational: function → Σm, ΠM → K-map → gates", "Q1", "Q1(a), (b)", "Q1"],

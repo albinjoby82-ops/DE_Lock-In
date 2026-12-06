@@ -405,7 +405,10 @@ def var(ref):
     """One similar question: 'id' = that question as it is, 'id~' = its Similar-question variant."""
     it = item(ref.rstrip("~"))
     v = it["sim"] if ref.endswith("~") else it
-    return dict(ref=it["ref"], q=v["q"], steps=v["steps"], a=v["a"])
+    name = it["ref"]
+    if ref.endswith("~") and name.startswith("Exam "):  # a new-numbers version of a real exam question
+        name = "Like " + re.sub(r" · \d+%$", "", name[5:]).replace(" · ", " ", 1)
+    return dict(ref=name, q=v["q"], steps=v["steps"], a=v["a"])
 
 
 MAINS = []
@@ -433,9 +436,12 @@ def keep(tid, spec, src, pri, title=None, learn=None):
     return t
 
 
+MINS = {"b1q1": 75, "b1dec": 30, "b2det": 90, "b2cnt": 45, "b3rip": 35, "b3joh": 30, "b4haz": 45, "b4asy": 50, "b5mem": 30, "b5tg": 15, "b6mux": 15}
+
+
 def deep(id, title, src, pri, learn, spec, check=None):
-    """A question type that is not one old topic."""
-    t = dict(id=id, title=title, src=src, learn=learn, check=dict(q=check[0], a=check[1]) if check else None, pri=pri, qs=pages(spec))
+    """A question type: full exam questions only. MINS is today's time budget for it (real question + one similar per page)."""
+    t = dict(id=id, title=title, src=src, learn=learn, check=dict(q=check[0], a=check[1]) if check else None, pri=pri, qs=pages(spec), mins=MINS[id])
     X[-1]["topics"].append(t)
     return t
 
