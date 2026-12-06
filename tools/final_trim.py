@@ -30,11 +30,11 @@ def _fix(o):
 
 PLAN = f"""
 <p><b>What this is.</b> Only what the three real papers ask (18/19, 19/20, 23/24). All three were set from these same slides, and they repeat the same ten question types. <b>Today:</b> every block, once. <b>Tomorrow:</b> the same questions again from a blank page, then the papers.</p>
-<h3>Deep end: the rule for every topic</h3>
-<ol><li>The topic opens on a <b>real exam question</b> (in bold in the contents). Try it <b>on paper</b>.</li>
-<li>Stuck? Open the <b>pattern and notes</b> box above the question, or reveal one step (Space).</li>
-<li>Then do the next question in the topic <b>alone</b>. Press <b>Similar question</b> (S) for another one.</li>
-<li>Tick it ✓ and move on. 25 minutes a topic at most.</li></ol>
+<h3>Deep end: the rule for every page</h3>
+<ol><li>Each page opens on a question. In most topics it is a <b>real exam question</b> (in bold in the contents). Read it and <b>struggle with it on paper</b>.</li>
+<li>Then open the <b>notes</b> box above it (it stays closed until you click it) and reveal the solution one step at a time (Space).</li>
+<li>Underneath are <b>three similar questions on the same page</b>. Do each one on paper, check it, tick it done.</li>
+<li>Tick the page ✓ and move on.</li></ol>
 <h3>Today's checklist</h3>
 {table(["Block", "Topics", "Why"], [
     ["<b>Block 1</b><br>Combinational", "Circuit → function → truth table<br>Σm and ΠM<br>K-maps<br>NAND and NOR circuits<br>Decoders", "Question 1 on every paper. Decoders on two."],
@@ -56,7 +56,7 @@ PLAN = f"""
     ["Functions on a ROM", "", "Q4(b)", ""],
     ["Moore against Mealy · transmission gate XOR", "Q4(a)", "Q5(c)", ""]])}
 <p>★★★ in the contents = on every paper. ★★ = on two. ★ = on one.</p>
-<p><b>Cut</b> (on none of the three papers): latches, analysing a clocked circuit, flip-flop conversions, BCD counter, registers, races, flow table → circuit, memory sizes, PLDs. They are still there in the <b>Off path</b> tab.</p>
+<p><b>Cut from the site</b> (on none of the three papers): latches, analysing a clocked circuit, flip-flop conversions, BCD counter, registers, races, flow table → circuit, memory sizes, PLDs.</p>
 <p><b>Not in this year's slides:</b> noise margin and fan-out (19/20 Q5(a), (b)). Lecture 25 does not cover them, so they are left out.</p>
 <p>On a phone, <b>tap any diagram</b> to see it full size.</p>
 """

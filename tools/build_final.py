@@ -22,10 +22,10 @@ import final_types  # noqa: E402,F401  (the three real papers: worked parts, que
 import final_trim  # noqa: E402  (everything that is not on the exam path moves to Off path)
 
 final_trim.apply()
-MODES = ("path", "types", "papers", "off")
+MODES = ("path", "papers")
 
 VERSION = "2026-12-06a"
-data = dict(version=VERSION, module="EEEN20050 Digital Electronics", path=site.PATH, types=getattr(site, "TYPES", []), papers=site.PAPERS, off=site.OFF)
+data = dict(version=VERSION, module="EEEN20050 Digital Electronics", path=site.PATH, papers=site.PAPERS)
 
 # unicode super/subscripts have no glyph in the page font: turn them into real <sup>/<sub>
 SUP = dict(zip("⁰¹²³⁴⁵⁶⁷⁸⁹⁺ⁿᵏᵐ", "0123456789+nkm"))
@@ -66,7 +66,7 @@ blob = json.dumps(data, ensure_ascii=False)
 for src in set(re.findall(r'<img src=\\"([^"\\]+)\\"', blob)):
     assert os.path.exists(os.path.normpath(os.path.join(OUT, src))), "missing figure " + src
 nq = sum(1 for q in ids.values() if not q.get("page"))
-nsim = sum(1 for q in ids.values() if "sim" in q)
+nsim = sum(len(q.get("sims", ())) + ("sim" in q) for q in ids.values())
 used = {os.path.basename(s) for s in re.findall(r'fig/([^"\\]+\.svg)', blob)}
 for f in glob.glob(os.path.join(OUT, "fig", "*.svg")):  # drop figures nothing points at
     if os.path.basename(f) not in used:
@@ -98,8 +98,6 @@ h2 = re.sub(r'<script src="demos\.js(\?v=\w+)?"></script>', f'<script src="demos
 with open(ip, "w", encoding="utf8") as f:
     f.write(h2)
 print("study path:", sum(len(p["topics"]) for p in site.PATH), "topics,", data["path_n"], "screens")
-print("exam types:", sum(len(p["topics"]) for p in data["types"]), "types,", data["types_n"], "screens")
 print("papers:", len(site.PAPERS), "papers,", data["papers_n"], "parts")
-print("off path:", sum(len(p["topics"]) for p in site.OFF), "topics,", data["off_n"], "screens")
 print("questions", nq, "· similar questions", nsim, "· figures", len(used), "· data.js?v=" + ver)
 print("demos:", len(have), "written,", len(want), "used in the notes · demos.js?v=" + dver)

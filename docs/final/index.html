@@ -131,6 +131,12 @@ details.notes .body{padding:2px 0 14px}
 .b.simb:hover{background:var(--ct)}
 .b:disabled{opacity:.35;cursor:default;background:#fff}
 
+.simsec{margin-top:38px;border-top:2px solid var(--c);padding-top:12px}
+.simh{font-weight:700;color:var(--c);font-size:20px}
+.simh small{display:block;font-weight:400;color:var(--mute);font-size:16px;font-style:italic}
+.simq{border:1px solid var(--hair);border-left:3px solid var(--c);padding:12px 18px 16px;margin:16px 0}
+.simq.sdone{border-left-color:var(--ok);background:#f7fcf9}
+.simq .row{margin-top:14px}
 .mynotes{margin-top:34px}
 .mynotes label{display:block;font-weight:700;color:var(--c);margin-bottom:6px}
 .mynotes textarea{display:block;width:100%;font:inherit;font-size:18px;line-height:1.5;color:var(--ink);background:#fffdf2;border:1px solid var(--hair);border-left:3px solid var(--c);padding:10px 14px;resize:vertical;min-height:84px}
@@ -201,13 +207,13 @@ table.tt{border-collapse:collapse;margin:0 auto;font-size:17px;line-height:1.4;b
 </div>
 <button class="nbtn" id="nbtn">✎ Notes</button>
 <div class="npanel" id="npanel"></div>
-<script src="data.js?v=1ef90170"></script>
+<script src="data.js?v=09218350"></script>
 <script src="mynotes.js?v=11"></script>
 <script src="demos.js?v=9b4c536e"></script>
 <script>
 (function(){
 var KEY='delockin-final-v2', st={}, mode='path', D, list;
-var MODES=[['path','Study path'],['types','Exam types'],['papers','Exam papers'],['off','Off path']].filter(function(m){return window.DATA[m[0]]&&window.DATA[m[0]].length});
+var MODES=[['path','Study path'],['types','Exam types'],['papers','Exam papers']].filter(function(m){return window.DATA[m[0]]&&window.DATA[m[0]].length});
 try{mode=localStorage.getItem(KEY+'-mode')||'path'}catch(e){}
 if(!window.DATA[mode]||!window.DATA[mode].length)mode='path';
 // flatten every question into one numbered list: part.topic.question
@@ -224,7 +230,7 @@ try{if(!localStorage.getItem(KEY)){var old=JSON.parse(localStorage.getItem('de-l
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 var notes={};try{notes=JSON.parse(localStorage.getItem(KEY+'-notes'))||{}}catch(e){}
 function saveNotes(){try{localStorage.setItem(KEY+'-notes',JSON.stringify(notes))}catch(e){}}
-var cur=0, shown=0, sim=false;
+var cur=0, shown=0, sim=false, simShown={};
 // side menu: only the part and topic you are in are unfolded (click a part or topic to fold / unfold it)
 var openP={}, openT={};
 function sync(){openP={};openT={};openP[list[cur].pi]=1;openT[list[cur].t.id]=1}
@@ -242,7 +248,7 @@ function toggleSkip(id){if(st[id]==='skip')delete st[id];else st[id]='skip';save
 function toggleDone(id){if(st[id]==='done')delete st[id];else st[id]='done';save();render()}
 function col(pi){return 'c'+((pi+5)%6+1)}
 function toggleSim(){if(!list[cur].q.sim)return;sim=!sim;shown=0;render();window.scrollTo(0,0)}
-function go(i){cur=Math.max(0,Math.min(list.length-1,i));shown=0;sim=false;sync();document.getElementById('nav').classList.remove('open');render();window.scrollTo(0,0)}
+function go(i){cur=Math.max(0,Math.min(list.length-1,i));shown=0;sim=false;simShown={};sync();document.getElementById('nav').classList.remove('open');render();window.scrollTo(0,0)}
 
 function nav(){
   var n=document.getElementById('nav');var keep=n.scrollTop;n.innerHTML='';
@@ -283,7 +289,7 @@ function nav(){
     b.onclick=function(ev){if(ev.target.classList.contains('xk')){ev.stopPropagation();toggleSkip(x.q.id);return}if(ev.target.classList.contains('tk')){ev.stopPropagation();toggleDone(x.q.id);return}go(i)};
     n.appendChild(b);
   });
-  var FOOT={path:'<i>Today: one topic at a time, in order. Click a topic to go to it.</i> ★★★ = on all three real papers (18/19, 19/20, 23/24). ★★ = on two. ★ = on one. <b>Bold</b> = a real exam part. Everything that was cut is in <b>Off path</b>.',
+  var FOOT={path:'<i>Read the question, struggle, open the notes, then do three more.</i> ★★★ = on all three real papers (18/19, 19/20, 23/24). ★★ = on two. ★ = on one. <b>Bold</b> = a real exam question. Each topic: the real question first, then more of the same type.',
     types:'<i>Tomorrow: practise by question type.</i> Each type has the pattern, the <b>real exam questions</b> (bold) worked in full, then more in the same style. Do them on paper first.',
     papers:'<i>Do these last, on paper, against the clock.</i> The three real papers come first: 18/19 and 19/20 (five questions each) and 23/24 (four questions). The mocks follow.',
     off:'<i>Not needed for the exam plan.</i> These topics and extra questions are on none of the three real papers. Come back only if you have time.'};
@@ -293,7 +299,8 @@ function nav(){
   if(on){var r=on.getBoundingClientRect(),nr=n.getBoundingClientRect();if(r.top<nr.top+40||r.bottom>nr.bottom-20)n.scrollTop+=r.top-nr.top-nr.height/3}
 }
 
-function render(){
+function render(keepY){
+  var y0=window.scrollY;
   try{localStorage.setItem(KEY+'-at-'+mode,list[cur].q.id);localStorage.setItem(KEY+'-ati-'+mode,cur)}catch(e){}
   nav();
   var x=list[cur], t=x.t, o=x.q, q=(sim&&o.sim)?o.sim:o, v=document.getElementById('view');v.innerHTML='';v.className=col(x.pi);
@@ -308,12 +315,12 @@ function render(){
   }
   // notes: open on the first question of a topic, closed after
   if(t.learn){
-    var d=el('details','notes','<summary>'+(t.label||'Notes — learn it first')+'</summary>');
+    var d=el('details','notes','<summary>'+(t.label||'Notes (open if you are stuck)')+'</summary>');
     var db=el('div','body',t.learn);d.appendChild(db);
     if(t.check){var c=el('div','check','<span class="h">Check.</span> '+t.check.q);
       var cb=el('button','b','Show answer');var ca=el('div','ca',t.check.a);ca.style.display='none';
       cb.onclick=function(){ca.style.display='block';cb.style.display='none'};c.appendChild(cb);c.appendChild(ca);db.appendChild(c)}
-    if(x.first&&!sim&&!t.deep)d.open=true;
+    
     v.appendChild(d);
   }
 
@@ -324,7 +331,7 @@ function render(){
   v.appendChild(pr);
 
   var n=q.steps.length, all=shown>n;
-  if(shown===0)v.appendChild(el('div','try',t.deep&&t.learn?'Deep end: try it on paper first. Stuck? Open the box above the question, or reveal one step at a time.':'Try it on paper first, then reveal one step at a time.'));
+  if(shown===0)v.appendChild(el('div','try',t.learn?'Try it on paper first. Stuck? Open the notes box above the question, or reveal one step at a time.':'Try it on paper first, then reveal one step at a time.'));
   if(shown>0){
     var sol=el('div','sol','<div class="lab">Solution.</div>');
     q.steps.slice(0,shown).forEach(function(s,i){sol.appendChild(el('div','step','<span class="n">'+(i+1)+'.</span><div>'+s.b+(s.why?'<div class="why"><i>Why.</i> '+s.why+'</div>':'')+'</div>'))});
@@ -345,6 +352,31 @@ function render(){
   if(o.sim){var sb=el('button','b simb',sim?'← Back to original':'Similar question ↻');sb.onclick=toggleSim;row.appendChild(sb)}
   v.appendChild(row);
 
+  // similar questions on the same page: do the question, then cement it before moving on
+  if(mode==='path'&&o.sims&&o.sims.length&&!sim){
+    var ns=o.sims.length, sec=el('div','simsec','<div class="simh">Cement it: '+ns+' similar question'+(ns>1?'s':'')+'<small>Do each one on paper, then check it. Then move on.</small></div>');
+    o.sims.forEach(function(sq,k){
+      var key=o.id+'#'+k, sh=simShown[k]||0, n2=sq.steps.length, all2=sh>n2, dn=st[key]==='done';
+      var box=el('div','simq'+(dn?' sdone':''));
+      box.appendChild(el('div','','<span class="lead">Similar '+(k+1)+'</span> <span class="ref">('+short(sq.ref)+')</span>'));
+      box.appendChild(el('div','qtext',sq.q));
+      if(sh>0){
+        var so=el('div','sol','<div class="lab">Solution.</div>');
+        sq.steps.slice(0,sh).forEach(function(s,i){so.appendChild(el('div','step','<span class="n">'+(i+1)+'.</span><div>'+s.b+(s.why?'<div class="why"><i>Why.</i> '+s.why+'</div>':'')+'</div>'))});
+        if(all2){so.appendChild(el('div','ans','<span class="l">Answer.</span>'+sq.a))}
+        box.appendChild(so);
+      }
+      var r2=el('div','row');
+      if(!all2){
+        var c1=el('button','b pri',sh===0?'Show step 1':(sh<n2?'Next step ('+(sh+1)+'/'+n2+')':'Show answer'));c1.onclick=function(){simShown[k]=sh+1;render(true)};r2.appendChild(c1);
+        var c2=el('button','b','Full solution');c2.onclick=function(){simShown[k]=n2+1;render(true)};r2.appendChild(c2);
+      }else{var c3=el('button','b','Hide solution');c3.onclick=function(){simShown[k]=0;render(true)};r2.appendChild(c3)}
+      var c4=el('button','b'+(dn?' ok':''),dn?'✓ Done':'Mark done');c4.onclick=function(){if(dn)delete st[key];else st[key]='done';save();render(true)};r2.appendChild(c4);
+      box.appendChild(r2);sec.appendChild(box);
+    });
+    v.appendChild(sec);
+  }
+
   var nb=el('div','mynotes','<label for="note">✎ My notes on this question</label>');
   var ta=document.createElement('textarea');ta.id='note';ta.rows=3;ta.placeholder='Type anything you want to remember here. It saves by itself.';ta.value=notes[o.id]||'';
   function grow(){ta.style.height='auto';ta.style.height=(ta.scrollHeight+2)+'px'}
@@ -357,7 +389,8 @@ function render(){
   v.appendChild(pg);
   v.appendChild(el('div','keys','Space: next step · A: full solution · '+(o.sim?'S: similar question · ':'')+'← / →: previous / next problem'));
   tidy(v);math(v);if(window.mountDemos)mountDemos(v,t.id);
-  if(shown>0){var last=v.querySelector('.ans')||v.querySelectorAll('.step')[shown-1];if(last&&last.scrollIntoView)last.scrollIntoView({block:'nearest',behavior:'smooth'})}
+  if(keepY){window.scrollTo(0,y0);return}
+  if(shown>0){var last=v.querySelector(':scope>.sol>.ans')||v.querySelectorAll(':scope>.sol>.step')[shown-1];if(last&&last.scrollIntoView)last.scrollIntoView({block:'nearest',behavior:'smooth'})}
 }
 document.getElementById('menu').onclick=function(){document.getElementById('nav').classList.toggle('open')};
 // tap a diagram to see it at full size (it scrolls sideways); tap again to fit it back
