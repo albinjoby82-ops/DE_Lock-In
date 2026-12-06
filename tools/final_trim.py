@@ -29,21 +29,21 @@ def _fix(o):
 
 
 PLAN = f"""
-<p><b>What this is.</b> Only what the three real papers ask (18/19, 19/20, 23/24). All three were set from these same slides, and they repeat the same ten question types. <b>Today:</b> every block, once. <b>Tomorrow:</b> the same questions again from a blank page, then the papers.</p>
+<p><b>What this is.</b> Only what the three real papers ask (18/19, 19/20, 23/24). All three were set from these same slides, and they repeat the same ten question types. Every block is <b>two question types</b>, and every page is a <b>full exam question</b>. No warm-ups.</p>
 <h3>Deep end: the rule for every page</h3>
-<ol><li>Each page opens on a question. In most topics it is a <b>real exam question</b> (in bold in the contents). Read it and <b>struggle with it on paper</b>.</li>
-<li>Then open the <b>notes</b> box above it (it stays closed until you click it) and reveal the solution one step at a time (Space).</li>
-<li>Underneath are <b>three similar questions on the same page</b>. Do each one on paper, check it, tick it done.</li>
+<ol><li>Read the question and <b>struggle with it on paper</b>.</li>
+<li>Stuck? Open the <b>notes</b> box above it (closed until you click it, in small drop-downs) and reveal the solution one step at a time (Space).</li>
+<li>Then do the <b>three similar questions underneath</b>, on the same page. Tick each one done.</li>
 <li>Tick the page ✓ and move on.</li></ol>
 <h3>Today's checklist</h3>
-{table(["Block", "Topics", "Why"], [
-    ["<b>Block 1</b><br>Combinational", "<b>The whole Question 1</b><br>Circuit → function → truth table<br>Σm and ΠM<br>K-maps<br>NAND and NOR circuits<br><b>A function on 2-to-4 active-low decoders</b>", "Question 1 on every paper. The decoder question on two."],
-    ["<b>Block 2</b><br>The big design question", "Warm-up: JK, T and D flip-flops<br>Warm-up: excitation tables<br>Sequence detector: the method<br><b>Design a Moore sequence detector</b><br><b>Design a counter from its states</b>", "A whole question (80 to 100%) on every paper: a Moore detector on two, a counter on one."],
-    ["<b>Block 3</b><br>Counters", "<b>Ripple count-down counter</b><br><b>Johnson counter</b>", "The ripple count-down counter is on every paper."],
-    ["<b>Block 4</b><br>Hazards and asynchronous", "<b>Static hazards</b><br><b>Asynchronous circuit: transition table, flow table, stability</b><br><b>Asynchronous circuit with two state variables</b>", "Hazards on every paper. An asynchronous circuit on two."],
-    ["<b>Block 5</b><br>Memory and transistors", "<b>Static against dynamic memory, and functions on a ROM</b><br><b>Transmission gate and XOR</b>", "“Static against dynamic memory” was asked twice."],
-    ["<b>If time</b>", "Multiplexers", "The hint from class. On none of the three papers."]])}
-<p>Topics in <b>bold</b> open on a real exam question.</p>
+{table(["Block", "Two question types", "On"], [
+    ["<b>Block 1</b><br>Combinational", "Question 1: the whole combinational question<br>The decoder question", "every paper<br>two papers"],
+    ["<b>Block 2</b><br>The big design question", "Design a sequence detector<br>Design a counter from its states", "two papers<br>one paper"],
+    ["<b>Block 3</b><br>Counters", "Ripple count-down counter<br>Johnson counter + gates", "every paper<br>one paper"],
+    ["<b>Block 4</b><br>Hazards and asynchronous", "Static hazards<br>Asynchronous circuit: transition table, flow table, stability", "every paper<br>two papers"],
+    ["<b>Block 5</b><br>Memory and transistors", "Functions on a ROM, static against dynamic memory<br>Transmission gate and XOR", "two papers<br>one paper"],
+    ["<b>If time</b>", "A function on a multiplexer", "class hint only"]])}
+<p>Blocks 2 and 4 carry the most marks and take the longest. Do not leave them to the end.</p>
 <h3>What the three papers asked</h3>
 {table(["Question type", "18/19", "19/20", "23/24"], [
     ["Combinational: function → Σm, ΠM → K-map → gates", "Q1", "Q1(a), (b)", "Q1"],

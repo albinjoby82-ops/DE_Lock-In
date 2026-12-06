@@ -478,45 +478,93 @@ X[-1]["topics"].append(dict(OLD["plan"], qs=[dict(QS["plan-1"])]))
 # two more two-sequence state diagrams, so the slides' example has three similar ones
 prac("xs-1", "Two sequences, one circuit: 101 and 011", *A.sd(["101", "011"], "xs-1"), sim=A.sd(["010", "110"], "xs-1s"))
 
+# ---- 23/24 Q1 and Q4 as whole questions (their parts stay separate in the Exam papers tab)
+PP1 = [("a", "Write a Boolean logic function relating the inputs X, Y, Z and the output F.", "10%", 3), ("b", "Draw the Karnaugh map and the truth table of the logic circuit.", "30%", 9),
+       ("c", "Express the function as a sum of minterms and as a product of maxterms, shorthand format.", "20%", 6), ("d", "Simplify the function using the Karnaugh map and implement it with two-level NAND gates. NOT gates can be used if needed.", "40%", 12)]
+real("pp-1w", "Exam 23/24 · Q1 · circuit → function → K-map → Σm, ΠM → two-level NAND · 100%",
+     "<p>A digital logic circuit is shown in Fig. 1.</p>" + img("pp-q1", "Fig. 1") + parts_table(PP1) + "<p><i>One question of four: aim for 30 minutes. Do all four parts on paper before you reveal anything.</i></p>",
+     part_steps(PP1, [site.pp1a, site.pp1b, site.pp1c, site.pp1d]),
+     "(a) " + EX["pp-1a"]["a"] + "<br>(b) " + EX["pp-1b"]["a"] + "<br>(c) " + EX["pp-1c"]["a"] + "<br>(d) " + EX["pp-1d"]["a"])
+PP4 = [("a", "Derive the transition table and show it on a Karnaugh map.", "40%", 12), ("b", "Obtain a flow table for the circuit.", "20%", 6),
+       ("c", "Check whether there is a stability issue. If so, explain where the instability can occur.", "40%", 12)]
+real("pp-4w", "Exam 23/24 · Q4 · asynchronous circuit: transition table, flow table, stability · 100%",
+     "<p>An asynchronous sequential circuit is shown in Fig. 2. It has two inputs A and B, one internal state y and one output z (the top OR gate: z = A + Y).</p>" + img("pp-q4", "Fig. 2") + parts_table(PP4)
+     + "<p><i>One question of four: aim for 30 minutes. Do all three parts on paper before you reveal anything.</i></p>",
+     part_steps(PP4, [site.pp4a, site.pp4b, site.pp4c]), "(a) " + EX["pp-4a"]["a"] + "<br>(b) " + EX["pp-4b"]["a"] + "<br>(c) " + EX["pp-4c"]["a"])
+QS["h2-3"]["ref"] = "Mealy detector, 1001, JK flip-flops (the slides' own example)"
+QS["t7-1"]["ref"] = "Counter 0 to 4, check the unused states (slides 4–10)"
+QS["rj-1"]["ref"] = "Johnson counter: its states and a 2-input AND gate for each (slides 6–9)"
+QS["h1-1"]["ref"] = "A function on an 8-to-1 multiplexer (slide 8)"
+
+
+def notes(*secs):
+    """The notes box as small drop-downs, so only the piece that is needed gets opened."""
+    return "".join(f'<details class="sub"><summary>{t}</summary><div class="body">{h}</div></details>' for t, h in secs)
+
+
+L = lambda tid: OLD[tid]["learn"]
+Q1_PAT = f"""<p><b>Question 1 is the same chain on every paper.</b> Only the starting point and the last drawing change.</p>
+{table(["Paper", "Starts from", "Then asks"], [
+    ["18/19", "a circuit, 4 inputs", "function → Σm, ΠM → simplify, AND-OR-NOT → NAND or NOR"],
+    ["19/20", "an expression, 4 variables", "Σm, ΠM → K-map, two-level gates → static hazards"],
+    ["23/24", "a circuit, 3 inputs", "function → truth table, K-map → Σm, ΠM → two-level NAND"]])}
+<ol><li><b>Get F.</b> Circuit: write each gate's output on its wire, left to right. Expression: multiply out the brackets.</li>
+<li><b>Rows.</b> Truth table, or mark each product term's cells. Σm = the rows with a 1. ΠM = the rows with a 0.</li>
+<li><b>K-map.</b> Biggest groups of 1, 2, 4, 8 → the simplest F.</li>
+<li><b>Draw what it asks.</b> AND-OR-NOT: one AND per term, one OR. NAND-NAND: same shape, every gate a NAND, a lone letter goes in inverted. NOR-NOR: group the 0s first.</li>
+<li><b>Hazards</b> (if asked): neighbouring 1s in different groups → add the group that bridges them.</li></ol>"""
+DEC_PAT = """<ol><li><b>Truth table</b> → Σm (rows with 1) and ΠM (rows with 0). No K-map.</li>
+<li><b>Two 2-to-4 decoders make a 3-to-8.</b> y and z go to S<sub>1</sub>S<sub>0</sub> of both. x goes to the enables: x on the first (rows 0 to 3), x' on the second (rows 4 to 7).</li>
+<li><b>Active low:</b> output i is 0 only on row i. That is maxterm M<sub>i</sub>.</li>
+<li><b>One gate:</b> a NAND over the rows where F = 1, or an AND over the rows where F = 0. Pick the shorter list.</li>
+<li><b>Draw it</b> and check one row.</li></ol>"""
+CNT_PAT = "<p>A counter is the design question with <b>no input X</b>: the next state is just the next number in the loop. Same six lines: state diagram → state table → codes → J K from the excitation table → K-maps → logic diagram. “Two modes” means two loops in <b>one</b> state table. With all 8 codes used there are no don't cares. With spare codes, they are x, and you check where they lead at the end.</p>"
+ROM_PAT = """<ol><li>8 × 4 ROM = 8 words of 4 bits: <b>3 address inputs</b>, <b>4 outputs</b>. Inside: a 3-to-8 decoder and 4 OR gates.</li>
+<li>Write every function as Σm. For a ΠM, the minterms are all the <b>other</b> rows.</li>
+<li>Truth table with one column per function. Each row, read across, is the word stored at that address.</li>
+<li>Contents at address n = row n of the table.</li></ol>"""
+
 block("Block 1 · Combinational")
-deep("q1", "The whole Question 1", "The real questions: 18/19 Q1 · 19/20 Q1 · on paper first", 3,
-     OLD["c7"]["learn"].replace("2.1, 2.3", "1.2, 1.4").replace("2.3, 2.4", "1.4, 1.5").replace("2.1", "1.2").replace("2.2", "1.3").replace("(group the 0s, 2.4)", "(group the 0s)").replace("(2.5, the hint from class)", "(the hint from class)").replace("(2.6)", "(1.6)"),
-     [("e18-1", ["x1-1", "x1-2", "x1-3"]), ("e19-1", ["x1e-1", "x1e-2", "x1e-3"])])
-keep("c1", [("pp-1a", ["t1-1", "t1-1~", "t1-3"]), ("pp-1b", ["t1-3~", "t1-5", "t1-5~"])], "Lecture 4 · 18/19 Q1(a) · 23/24 Q1(a), (b)", 3)
-keep("c2", [("pp-1c", ["t2-1", "t2-2", "t2-3"]), ("t2-4", ["t2-1~", "t2-2~", "t2-3~"])], "Lectures 4–5 · 18/19 Q1(b) · 19/20 Q1(a) · 23/24 Q1(c)", 3)
-keep("c3", [("t3-3", ["t3-2", "t3-5", "t3-7"]), ("t3-9", ["t3-3~", "t3-7~", "t3-9~"])], "Lectures 5–6 · inside Q1, the hazard question and the design question on all three papers", 3)
-keep("c4", [("pp-1d", ["t4-1", "t4-2", "t4-7"]), ("t4-5", ["t4-5~", "t4-9", "t4-9~"])], "Lecture 6 · 18/19 Q1(c), (d) · 19/20 Q1(b) · 23/24 Q1(d)", 3)
-keep("c6", [("e18-2a", ["xd-1", "xd-2", "xd-3"]), ("e19-2a", ["xd-4", "xd-5", "xd-6"]), ("dec-2", ["dec-1", "dec-3"])], "Lecture 9 · 18/19 Q2(a) · 19/20 Q2(a)", 2, title="A function on 2-to-4 active-low decoders")
+deep("b1q1", "Question 1: the whole combinational question", "Every paper: 18/19 Q1 · 19/20 Q1 · 23/24 Q1", 3,
+     notes(("The pattern: what Question 1 always asks", Q1_PAT), ("Reading a circuit: gates → function → truth table", L("c1")), ("Sum of minterms, product of maxterms", L("c2")),
+           ("K-map simplification", L("c3")), ("Two-level NAND and NOR circuits", L("c4")), ("Static hazards (19/20 Q1(c))", L("y5"))),
+     [("e18-1", ["x1-1", "x1-2", "x1-3"]), ("e19-1", ["x1e-1", "x1e-2", "x1e-3"]), ("pp-1w", ["xq-1", "xq-2", "xq-3"])])
+deep("b1dec", "The decoder question", "Two papers: 18/19 Q2(a) · 19/20 Q2(a)", 2,
+     notes(("The pattern: five lines", DEC_PAT), ("Decoders: what they are (Lecture 9)", L("c6"))),
+     [("e18-2a", ["xd-1", "xd-2", "xd-3"]), ("e19-2a", ["xd-4", "xd-5", "xd-6"])])
 
 block("Block 2 · The big design question")
-keep("f3", [("t5-1", ["t5-1~", "t5-3", "t5-3~"])], "Lectures 11–12, slides 34–39 · used in every counter and design question", 3, title="Warm-up: JK, T and D flip-flops")
-keep("f4", [("t5-2", ["exc-1", "exc-1~", "exc-2"])], "Lectures 14–16, slides 14–16 · line 4 of every design question", 3, title="Warm-up: excitation tables")
-keep("s2", [("sd-1", ["sd-1~", "sd-5", "sd-5~"]), ("h2-3", ["h2-3~", "h2-4", "d-1"]), ("sd-3", ["sd-3~", "xs-1", "xs-1~"])],
-     "Lectures 14–16, slides 2–25 and 33–35 · the slides' own example", 3, title="Sequence detector: the method (Mealy, 1001)", learn=OLD["s2"]["learn"] + HR + OLD["s3"]["learn"])
-deep("s6", "Design a Moore sequence detector", "The real questions: 18/19 Q4 · 19/20 Q3 · on paper first", 3, PATTERN + HR + OLD["s4"]["learn"],
-     [("e18-4b", ["e18-4b~", "mo-1", "sw-3~"]), ("e19-3", ["e19-3~", "xm-1", "xm-1~"]), ("e18-4a", []), ("mo-3", ["mo-3~", "sw-3", "mo-1~"])],
-     check=("19/20 Q3 has 6 states. How many flip-flops, and what happens to the spare codes?", "<b>3</b> (2² = 4 is too few, 2³ = 8 is enough). The 2 spare codes are <b>x</b> in every K-map."))
-deep("s7", "Design a counter from its states", "The real question: 23/24 Q3 · on paper first", 3,
-     "<p><b>The pattern.</b> A counter is the design question with <b>no input X</b>: the next state is just the next number in the loop. Same six lines: state diagram → state table → codes → J K from the excitation table → K-maps → logic diagram. “Two modes” means two loops in <b>one</b> state table.</p>" + HR + OLD["k1"]["learn"],
-     [("pp-3", ["t7-3", "t7-3~", "t7-5"]), ("t7-1", ["t7-1~", "t7-5~", "t7-7"])], check=(OLD["k1"]["check"]["q"], OLD["k1"]["check"]["a"]))
+deep("b2det", "Design a sequence detector", "Two papers: 18/19 Q4 · 19/20 Q3 (both Moore)", 3,
+     notes(("The pattern: six lines, every time", PATTERN), ("Flip-flop tables: JK, T and D", L("f3")), ("Excitation tables", L("f4")), ("State diagram of a sequence detector", L("s2")),
+           ("From the state table to the circuit", L("s3")), ("The Moore version", L("s4"))),
+     [("e18-4b", ["e18-4b~", "mo-1", "sw-3~"]), ("e19-3", ["e19-3~", "xm-1", "xm-1~"]), ("h2-3", ["sw-1", "sw-1~", "mo-3"]), ("e18-4a", [])])
+deep("b2cnt", "Design a counter from its states", "One paper: 23/24 Q3", 3,
+     notes(("The pattern", CNT_PAT), ("Designing a synchronous counter", L("k1")), ("Excitation tables", L("f4")), ("Flip-flop tables: JK, T and D", L("f3"))),
+     [("pp-3", ["t7-3", "t7-3~", "t7-5"]), ("t7-1", ["t7-1~", "t7-5~", "t7-7"])])
 
 block("Block 3 · Counters")
-keep("k2", [("pp-2a", ["t6-7~", "t6-7", "t6-5~"]), ("e18-3b", ["e18-3b~", "t6-1~", "t6-1"]), ("e19-2b", ["e19-2b~", "t6-5", "t6-3"])],
-     "Lectures 17–18, slides 11–16 · 18/19 Q3(b) · 19/20 Q2(b) · 23/24 Q2(a)", 3, title="Ripple count-down counter")
-keep("r5", [("e18-3a", ["e18-3a~", "xj-1", "xj-2"]), ("rj-1", ["rj-1~", "rj-3", "rj-3~"])], "Lecture 20 · 18/19 Q3(a) is the slide 10 exercise", 1, title="Johnson counter")
+deep("b3rip", "Ripple count-down counter", "Every paper: 18/19 Q3(b) · 19/20 Q2(b) · 23/24 Q2(a)", 3, notes(("Ripple counters and frequency division", L("k2"))),
+     [("pp-2a", ["t6-7~", "t6-7", "t6-5~"]), ("e18-3b", ["e18-3b~", "t6-1~", "t6-1"]), ("e19-2b", ["e19-2b~", "t6-5", "t6-3"])])
+deep("b3joh", "Johnson counter + gates", "One paper: 18/19 Q3(a), which is the Lecture 20 slide 10 exercise", 1, notes(("Ring counter and Johnson counter", L("r5"))),
+     [("e18-3a", ["e18-3a~", "xj-1", "xj-2"]), ("rj-1", ["rj-1~", "rj-3", "rj-3~"])])
 
 block("Block 4 · Hazards and asynchronous")
-keep("y5", [("pp-2b", ["t8-4", "t8-4~", "t8-3"]), ("e18-2b", ["e18-2b~", "xh-1", "xh-1~"]), ("e19-1c", ["hz-s~", "t8-3~", "t8-7"]), ("hz-0", ["hz-0~"])],
-     "Lectures 23–24, slides 30–38 · 18/19 Q2(b) · 19/20 Q1(c) · 23/24 Q2(b)", 3)
-keep("y1", [("pp-4a", []), ("pp-4b", []), ("pp-4c", ["t9-1", "t9-5", "t9-7"])], "Lectures 23–24, slides 2–23 · 23/24 Q4", 2, title="Asynchronous circuit: transition table, flow table, stability")
-keep("y2", [("e18-5a", ["e18-5a~", "xa-1", "xa-2"])], "Lectures 23–24, slides 13–16 · 18/19 Q5(a)", 2, title="Asynchronous circuit with two state variables")
+deep("b4haz", "Static hazards", "Every paper: 18/19 Q2(b) · 19/20 Q1(c) · 23/24 Q2(b)", 3, notes(("Static hazards", L("y5")), ("K-map simplification", L("c3"))),
+     [("e18-2b", ["e18-2b~", "xh-1", "xh-1~"]), ("pp-2b", ["t8-4", "t8-4~", "t8-3"]), ("e19-1c", ["hz-s~", "t8-3~", "hz-0"])])
+deep("b4asy", "Asynchronous circuit: transition table, flow table, stability", "Two papers: 23/24 Q4 · 18/19 Q5(a)", 2,
+     notes(("One state variable: transition table, flow table, stability", L("y1")), ("Two state variables", L("y2"))),
+     [("pp-4w", ["t9-1", "t9-5", "t9-7"]), ("e18-5a", ["e18-5a~", "xa-1", "xa-2"])])
 
 block("Block 5 · Memory and transistors")
-keep("m2", [("e18-5b", ["rom-2"]), ("e19-4b", ["xr-1", "xr-2", "xr-3"]), ("rom-1", ["rom-1~", "rom-3", "rom-3~"])], "Lectures 21 and 22 · 18/19 Q5(b) · 19/20 Q4(a), (b)", 2, title="Static against dynamic memory, and functions on a ROM")
-keep("m4", [("e19-5c", ["xt-1", "cm-1", "cm-2"]), ("cm-3", ["cm-1~", "cm-2~", "cm-3~"])], "Lecture 25 · 19/20 Q5(c)", 1, title="Transmission gate and XOR")
+deep("b5mem", "Functions on a ROM, and static against dynamic memory", "19/20 Q4(a), (b) · 18/19 Q5(b)", 2,
+     notes(("The pattern: functions on a ROM", ROM_PAT), ("SRAM, DRAM, ROM and flash (Lecture 21)", L("m2"))),
+     [("e19-4b", ["xr-1", "xr-2", "xr-3"]), ("e18-5b", ["rom-2", "rom-1"])])
+deep("b5tg", "Transmission gate and XOR", "One paper: 19/20 Q5(c)", 1, notes(("Transistor logic: NMOS, CMOS, transmission gate (Lecture 25)", L("m4"))),
+     [("e19-5c", ["xt-1", "cm-1", "cm-2"])])
 
 block("If time · the class hint")
-keep("c5", [("h1-2", ["h1-2~", "h1-5", "h1-5~"]), ("h1-1", ["h1-1~", "h1-6", "h1-6~"])], "Lecture 10 · hinted in class, but on none of the three papers", 0)
+deep("b6mux", "A function on a multiplexer", "Lecture 10 · hinted in class, but on none of the three papers", 0, notes(("Multiplexers", L("c5"))),
+     [("h1-1", ["h1-1~", "h1-6", "h1-2"])])
 
 for it in MAINS:  # the similar questions are on the page now, so the old one-at-a-time variant goes
     it.pop("sim", None)

@@ -94,10 +94,15 @@ li{margin:3px 0}
 .katex-display{margin:.9em 0;overflow-x:auto;overflow-y:hidden;padding:3px 0}
 
 details.notes{border-left:3px solid var(--acc);background:#f3f6fd;padding:0 18px;margin:6px 0 26px}
-details.notes summary{cursor:pointer;padding:9px 0;font-weight:700;list-style:none;color:var(--acc)}
-details.notes summary::-webkit-details-marker{display:none}
-details.notes summary:before{content:"▸ ";font-weight:400}
-details.notes[open] summary:before{content:"▾ "}
+details.notes>summary{cursor:pointer;padding:9px 0;font-weight:700;list-style:none;color:var(--acc)}
+details summary::-webkit-details-marker{display:none}
+details.notes>summary:before{content:"▸ ";font-weight:400}
+details.notes[open]>summary:before{content:"▾ "}
+details.sub{border-top:1px solid #cfd8ee}
+details.sub>summary{cursor:pointer;padding:8px 0;font-weight:700;list-style:none;color:var(--ink)}
+details.sub>summary:before{content:"▸ ";font-weight:400;color:var(--acc)}
+details.sub[open]>summary:before{content:"▾ "}
+details.sub>.body{padding:0 0 12px}
 details.notes .body{padding:2px 0 14px}
 .check{border:1px solid #7b3fc4;border-left-width:3px;background:#fff;padding:10px 16px;margin:14px 0 4px}
 .check .h{font-weight:700;color:#7b3fc4}
@@ -207,7 +212,7 @@ table.tt{border-collapse:collapse;margin:0 auto;font-size:17px;line-height:1.4;b
 </div>
 <button class="nbtn" id="nbtn">✎ Notes</button>
 <div class="npanel" id="npanel"></div>
-<script src="data.js?v=3e38d290"></script>
+<script src="data.js?v=c1f412a5"></script>
 <script src="mynotes.js?v=11"></script>
 <script src="demos.js?v=9b4c536e"></script>
 <script>
@@ -230,7 +235,7 @@ try{if(!localStorage.getItem(KEY)){var old=JSON.parse(localStorage.getItem('de-l
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 var notes={};try{notes=JSON.parse(localStorage.getItem(KEY+'-notes'))||{}}catch(e){}
 function saveNotes(){try{localStorage.setItem(KEY+'-notes',JSON.stringify(notes))}catch(e){}}
-var cur=0, shown=0, sim=false, simShown={};
+var cur=0, shown=0, sim=false, simShown={}, notesOpen={};
 // side menu: only the part and topic you are in are unfolded (click a part or topic to fold / unfold it)
 var openP={}, openT={};
 function sync(){openP={};openT={};openP[list[cur].pi]=1;openT[list[cur].t.id]=1}
@@ -315,7 +320,7 @@ function render(keepY){
   }
   // notes: open on the first question of a topic, closed after
   if(t.learn){
-    var d=el('details','notes','<summary>'+(t.label||'Notes (open if you are stuck)')+'</summary>');
+    var d=el('details','notes','<summary>'+(t.label||'Notes (open if you are stuck)')+'</summary>');d.ontoggle=function(){notesOpen[t.id]=d.open};if(notesOpen[t.id])d.open=true;
     var db=el('div','body',t.learn);d.appendChild(db);
     if(t.check){var c=el('div','check','<span class="h">Check.</span> '+t.check.q);
       var cb=el('button','b','Show answer');var ca=el('div','ca',t.check.a);ca.style.display='none';
