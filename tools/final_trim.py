@@ -37,12 +37,13 @@ PLAN = f"""
 <li>Tick the page ✓ and move on.</li></ol>
 <h3>Today's checklist</h3>
 {table(["Block", "Topics", "Why"], [
-    ["<b>Block 1</b><br>Combinational", "Circuit → function → truth table<br>Σm and ΠM<br>K-maps<br>NAND and NOR circuits<br>Decoders", "Question 1 on every paper. Decoders on two."],
+    ["<b>Block 1</b><br>Combinational", "<b>The whole Question 1</b><br>Circuit → function → truth table<br>Σm and ΠM<br>K-maps<br>NAND and NOR circuits<br><b>A function on 2-to-4 active-low decoders</b>", "Question 1 on every paper. The decoder question on two."],
     ["<b>Block 2</b><br>The big design question", "Warm-up: JK, T and D flip-flops<br>Warm-up: excitation tables<br>Sequence detector: the method<br><b>Design a Moore sequence detector</b><br><b>Design a counter from its states</b>", "A whole question (80 to 100%) on every paper: a Moore detector on two, a counter on one."],
-    ["<b>Block 3</b><br>Counters", "Ripple count-down counter<br>Johnson counter", "The ripple count-down counter is on every paper."],
-    ["<b>Block 4</b><br>Hazards and asynchronous", "Static hazards<br>Transition table, flow table, stability<br>Two state variables", "Hazards on every paper. An asynchronous circuit on two."],
-    ["<b>Block 5</b><br>Facts", "SRAM, DRAM and ROM<br>Transmission gate and XOR", "“Static against dynamic memory” was asked twice."],
+    ["<b>Block 3</b><br>Counters", "<b>Ripple count-down counter</b><br><b>Johnson counter</b>", "The ripple count-down counter is on every paper."],
+    ["<b>Block 4</b><br>Hazards and asynchronous", "<b>Static hazards</b><br><b>Asynchronous circuit: transition table, flow table, stability</b><br><b>Asynchronous circuit with two state variables</b>", "Hazards on every paper. An asynchronous circuit on two."],
+    ["<b>Block 5</b><br>Memory and transistors", "<b>Static against dynamic memory, and functions on a ROM</b><br><b>Transmission gate and XOR</b>", "“Static against dynamic memory” was asked twice."],
     ["<b>If time</b>", "Multiplexers", "The hint from class. On none of the three papers."]])}
+<p>Topics in <b>bold</b> open on a real exam question.</p>
 <h3>What the three papers asked</h3>
 {table(["Question type", "18/19", "19/20", "23/24"], [
     ["Combinational: function → Σm, ΠM → K-map → gates", "Q1", "Q1(a), (b)", "Q1"],

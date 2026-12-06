@@ -208,6 +208,182 @@ real("e18-5a", "Exam 18/19 · Q5(a) · two state variables: transition table, fl
 prac("xa-1", "Like 18/19 Q5(a) · two state variables", *as2q("xa-1", "x'y1 + xy2", "x'y1' + xy2", "x'y2"), sim=as2q("xa-1s", "x + y1y2", "xy1' + x'y2", "y1 + y2"))
 prac("xa-2", "Like 18/19 Q5(a) · two state variables, another one", *as2q("xa-2", "xy2' + x'y1", "x + y1y2", "xy1"), sim=as2q("xa-2s", "x'y2 + xy1'", "xy1 + x'y2'", "x + y2"))
 
+# ===================================================================== Question 1: the whole combinational question
+N_ = lambda v: ("NOT", v)
+
+
+def parts_table(parts):
+    return '<table class="exq">' + "".join(f"<tr><td>({k})</td><td>{t}</td><td>{pc}</td></tr>" for k, t, pc, _ in parts) + "</table>"
+
+
+def part_steps(parts, groups):
+    out = []
+    for (k, _, pc, mins), st in zip(parts, groups):
+        out += ph(f"Part ({k}) · {pc} · about {mins} minutes", st)
+    return out
+
+
+Q1C = [("a", "Obtain the logic function for the circuit.", "10%", 2),
+       ("b", "Express the function in (a) as a sum of minterms and as a product of maxterms, using short-hand format.", "30%", 7),
+       ("c", "Simplify the function in (a), and implement it using AND, OR, and NOT gates.", "40%", 10),
+       ("d", "Implement the simplified function in (c) using NAND or NOR gates, but not both.", "20%", 5)]
+
+
+def q1_circuit(key, tree, fig=None):
+    """The shape of 18/19 Q1: a four-input circuit, then parts (a) to (d)."""
+    names = ABCD
+    fig = fig or draw_tree(key, tree, "F", title="Fig. 1")
+    sa = p_function(tree)
+    tt, ms = p_truth(tree, names, key)
+    zs = [m for m in range(16) if m not in ms]
+    lst = lambda v: ", ".join(map(str, v))
+    sb = [tt[0], tt[1]] + p_minmax(ms, names)
+    sc, cov = p_simplify(ms, names, key)
+    sop = cover_tex(cov, names)
+    assert sorted(minterms(sop, names)) == ms
+    fig_sop(key + "-aon", sop, "F")
+    nots = sorted({l[:-1] for g in cov for l in lits(g, names) if l.endswith("'")})
+    sc.append(["Draw it. <b>One AND gate per product term, one OR gate to join them.</b> A term with one letter goes straight into the OR gate:" + img(key + "-aon", "AND-OR-NOT circuit")
+               + (f"<p>NOT gates needed for: {', '.join(nots)}.</p>" if nots else "<p>No dashed letters, so no NOT gates.</p>"),
+               "Read the simplified function like a parts list: the number of terms is the number of OR inputs, the number of letters in a term is the number of AND inputs."])
+    zc = mincover(4, zs)
+    pos = "".join("(" + " + ".join(flip(l) for l in lits(g, names)) + ")" for g in zc)
+    assert minterms(pos, names) == ms
+    sd = p_nand(cov, names, key)
+    sd.append([f"NOR instead? Group the 0s to get the product of sums {M('F = ' + pos)}, then every OR gate and the AND gate become NOR gates.", "The question says NAND <b>or</b> NOR, not both. One correct circuit gets the marks. NAND is quicker because you already have the sum of products."])
+    prompt = "<p>A logic circuit diagram is shown in Fig. 1.</p>" + img(fig, "Fig. 1") + parts_table(Q1C) + "<p><i>One question of five: aim for 24 minutes. Do all four parts on paper before you reveal anything.</i></p>"
+    ans = f"(a) {M('F = ' + T_tex(tree))}<br>(b) ${sigma(ms)} = {pi(zs)}$<br>(c) {M('F = ' + sop)}<br>(d) NAND-NAND from (c)"
+    return prompt, part_steps(Q1C, [sa, sb, sc, sd]), ans
+
+
+T18 = ("OR", ("AND", ("OR", N_("A"), "B", "D"), "C"), ("AND", N_("A"), "B", "C"), ("AND", "B", N_("C")))
+assert T_ms(T18, ABCD) == [2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15]
+fig_e18q1("e18-q1")
+real("e18-1", "Exam 18/19 · Q1 · circuit → function → Σm, ΠM → simplify → NAND · 100%", *q1_circuit("e18-q1x", T18, fig="e18-q1"))
+prac("x1-1", "Like 18/19 Q1 · four-input circuit, parts (a) to (d)", *q1_circuit("x1-1", ("OR", ("AND", ("OR", "A", N_("C")), "D"), ("AND", N_("A"), "B"), ("AND", "B", N_("D")))))
+prac("x1-2", "Like 18/19 Q1 · a circuit that ends in an AND gate", *q1_circuit("x1-2", ("AND", ("OR", "A", "B"), ("OR", N_("C"), ("AND", "B", "D")))))
+prac("x1-3", "Like 18/19 Q1 · another four-input circuit", *q1_circuit("x1-3", ("OR", ("AND", ("OR", "A", "B", N_("D")), N_("C")), ("AND", "A", N_("B"), "C"), ("AND", N_("A"), "D"))))
+
+Q1E = [("a", "Express the logic function as a sum of minterms and as a product of maxterms, using shorthand format.", "30%", 7),
+       ("b", "Simplify the function using a Karnaugh map, and implement it using two-level logic with a minimum number of AND, OR, and NOT gates. Give the simplified logic function and draw the logic diagram.", "40%", 10),
+       ("c", "Check whether static hazards can occur if the simplified combinational logic is used in a real system. If a static hazard occurs, re-design the circuit to avoid the hazard.", "30%", 7)]
+
+
+def q1_expr(key, expr, expanded):
+    """The shape of 19/20 Q1: a four-variable expression, then Σm and ΠM, K-map and gates, hazards."""
+    names = ABCD
+    ms = minterms(expr, names)
+    assert minterms(expanded, names) == ms
+    zs = [m for m in range(16) if m not in ms]
+    lst = lambda v: ", ".join(map(str, v))
+    terms = [t.strip() for t in expanded.split("+")]
+    trows = [[M(t), lst(minterms(t, names))] for t in terms]
+    sa = [["Multiply out the bracket so that every term is a plain product:" + DD("F = " + expanded), "You can only place plain product terms on a K-map or in a list of minterms."],
+          ["Find the rows each term covers. A missing letter means both values, so a term with 2 letters covers 4 rows and a term with 3 letters covers 2:" + table(["Term", "Rows where it is 1"], trows),
+           "Write the term's letters as bits in the order A B C D, with a dash for each missing letter, then count through the dashes. Example: AB = 1 1 – – = rows 12, 13, 14, 15."],
+          ["Collect every row that appears (once each):" + "$$F(A, B, C, D) = " + sigma(ms) + "$$" + "The product of maxterms is every other row:" + "$$F(A, B, C, D) = " + pi(zs) + "$$",
+           "Σm lists the rows where F = 1. ΠM lists the rows where F = 0. Together they are all 16 rows."]]
+    sb, cov = p_simplify(ms, names, key)
+    sop = cover_tex(cov, names)
+    fig_sop(key + "-aon", sop, "F")
+    nots = sorted({l[:-1] for g in cov for l in lits(g, names) if l.endswith("'")})
+    na = sum(1 for g in cov if len(lits(g, names)) > 1)
+    sb.append([f"Two-level logic diagram: {na} AND gate{'s' if na != 1 else ''} into one OR gate" + (f", with NOT gates for {', '.join(nots)}" if nots else "") + ":" + img(key + "-aon", "two-level circuit"),
+               "Two-level = every signal passes through one AND gate and then the OR gate. The K-map answer is already the minimum number of gates."])
+    h, hans = p_hazard(sop, names, key + "-hz")
+    sc = [["The circuit is AND gates into an OR gate, so look for <b>static-1</b> hazards: use the K-map and groups from part (b).", "Static-1 belongs to sum of products: the output should stay 1 but dips to 0."]] + h[2:]
+    if hans != sop:
+        fig_sop(key + "-safe", hans, "F")
+        sc.append(["Re-designed circuit, with one more AND gate for each bridging term:" + img(key + "-safe", "hazard-free circuit"), "Same two-level shape. The extra gate is the price of no glitch."])
+    prompt = "<p>A logic function is given by</p>" + DD("F = " + expr) + parts_table(Q1E) + "<p><i>One question of five: aim for 24 minutes. Do all three parts on paper before you reveal anything.</i></p>"
+    ans = f"(a) ${sigma(ms)} = {pi(zs)}$<br>(b) {M('F = ' + sop)}<br>(c) " + (M("F = " + hans) if hans != sop else "no static hazard")
+    return prompt, part_steps(Q1E, [sa, sb, sc]), ans
+
+
+real("e19-1", "Exam 19/20 · Q1 · expression → Σm, ΠM → K-map → gates → hazards · 100%", *q1_expr("e19-q1", F19, "AB + A'C'D' + ABD' + A'B'C' + A'B'D' + A'CD'"))
+prac("x1e-1", "Like 19/20 Q1 · expression, parts (a) to (c)", *q1_expr("x1e-1", "AC + A'B'D' + ACD' + A'B(C'+D') + A'CD'", "AC + A'B'D' + ACD' + A'BC' + A'BD' + A'CD'"))
+prac("x1e-2", "Like 19/20 Q1 · another expression", *q1_expr("x1e-2", "A'D' + ABC + A'BD' + B'C(A + D')", "A'D' + ABC + A'BD' + AB'C + B'CD'"))
+prac("x1e-3", "Like 19/20 Q1 · one more", *q1_expr("x1e-3", "BD + A'B'C' + BCD + AC'(B + D')", "BD + A'B'C' + BCD + ABC' + AC'D'"))
+
+# ---- a function on 2-to-4 active-low decoders: 18/19 Q2(a), 19/20 Q2(a)
+P_DEC = "<p>Use 2-to-4 <u>active low</u> decoders and external gates to design a combinational logic circuit defined by the Boolean function:</p>{}<p>Show the design procedure and sketch the logic diagram.</p>"
+XYZl = list("xyz")
+
+
+def decq(key, expr, pc="50%", mins=12):
+    st, a = p_dec24(XYZl, expr, key)
+    return P_DEC.format(DD("F = " + expr)) + MK(pc, mins), st, a
+
+
+real("e18-2a", "Exam 18/19 · Q2(a) · function on 2-to-4 active-low decoders · 50%", *decq("e18-q2a", "x'y + xyz"))
+real("e19-2a", "Exam 19/20 · Q2(a) · function on two 2-to-4 active-low decoders · 60%", *decq("e19-q2a", "(x + y)z' + xyz", "60%", 14))
+for i_, e_ in enumerate(["xy' + x'z'", "x'y'z + xy", "(x' + z)y' + xyz'", "x(y + z') + x'y'z", "y'z' + x'yz", "(x + z')y"]):
+    prac(f"xd-{i_ + 1}", "Like 18/19 Q2(a) · 2-to-4 active-low decoders", *decq(f"xd-{i_ + 1}", e_))
+
+# ===================================================================== memory, ROM, transmission gates
+fig_memcells("mem-cells")
+MEM_STEPS = [
+    ["Both are <b>RAM</b>: you can read and write, and both lose their data when the power goes off (volatile). The difference is <b>how one bit is stored</b>:" + img("mem-cells", "SRAM and DRAM cells"),
+     "Start with what they have in common, then give the one difference. That is what “explain the difference” asks for."],
+    ["<b>Static memory (SRAM):</b> each bit is held in a <b>latch</b>, built from <b>six transistors</b>. The latch keeps its state for as long as the power is on. Nothing has to be done to keep the data.",
+     "Lecture 21, slide 14: the binary cell (latch plus gates) is the SRAM cell."],
+    ["<b>Dynamic memory (DRAM):</b> each bit is stored as <b>charge on a capacitor</b>, with <b>one MOS transistor</b> as a switch. Select = 1 closes the switch: writing charges (1) or discharges (0) the capacitor, reading connects the capacitor to the output.",
+     "Slides 15 to 18. One transistor and one capacitor is a far smaller cell than a six-transistor latch."],
+    ["The transistor is not a perfect switch, so the <b>charge leaks away</b>. Every cell must be <b>topped up (refreshed)</b> again and again before the capacitors discharge. That constant refreshing is why it is called <b>dynamic</b>.",
+     "Slide 19. Static = holds by itself. Dynamic = must keep being refreshed."],
+    ["Put the comparison in a small table:" + table(["", "Static (SRAM)", "Dynamic (DRAM)"], [["One bit is", "the state of a latch", "charge on a capacitor"], ["Cell", "6 transistors", "1 transistor + 1 capacitor"], ["Size", "larger", "about a quarter of the area → higher density"], ["Refresh", "not needed", "needed: the charge leaks"], ["Power off", "data lost", "data lost"]]),
+     "A table is the fastest way to collect the marks: storage element, cell size, refresh."],
+]
+MEM_ANS = "SRAM: bit in a 6-transistor latch, no refresh, bigger cell. DRAM: bit as charge on a capacitor (1 transistor + 1 capacitor), about a quarter of the area, must be refreshed because the charge leaks. Both are volatile."
+real("e18-5b", "Exam 18/19 · Q5(b) · static against dynamic memory · 40%", "<p>Explain the difference between static memory and dynamic memory.</p>" + MK("40%", 10), MEM_STEPS, MEM_ANS)
+real("e19-4a", "Exam 19/20 · Q4(a) · static against dynamic memory · 40%", "<p>Explain the difference between static memory and dynamic memory.</p>" + MK("40%", 10), MEM_STEPS, MEM_ANS)
+
+P_ROM = "<p>Implement the following Boolean functions using an 8 × 4 ROM:</p>{}<p>If considering the ROM as a memory, specify the memory contents at addresses {} and {}.</p>" + MK("60%", 14)
+
+
+def romq(key, funcs, ask):
+    st, _, a = p_rom(XYZl, funcs, key, ask)
+    show = "".join("$$" + nm + "(x, y, z) = " + (sigma(l) if k == "S" else pi(l)) + "$$" for nm, k, l in funcs)
+    return P_ROM.format(show, *ask), st, a
+
+
+real("e19-4b", "Exam 19/20 · Q4(b) · four functions on an 8 × 4 ROM · 60%", *romq("e19-q4b", [("A", "S", [0, 2, 4, 6]), ("B", "P", [0, 1, 4]), ("C", "P", [1, 5]), ("D", "S", [0, 4, 6, 7])], [2, 4]))
+assert E["e19-4b"]["a"] == "address 2: 1110 · address 4: 1011"
+prac("xr-1", "Like 19/20 Q4(b) · functions on an 8 × 4 ROM", *romq("xr-1", [("A", "S", [1, 3, 5, 7]), ("B", "P", [2, 3, 6]), ("C", "S", [0, 1, 6]), ("D", "P", [0, 7])], [3, 6]))
+prac("xr-2", "Like 19/20 Q4(b) · another ROM", *romq("xr-2", [("A", "P", [0, 5]), ("B", "S", [1, 2, 4, 7]), ("C", "P", [3, 4, 6, 7]), ("D", "S", [3, 5, 6, 7])], [1, 5]))
+prac("xr-3", "Like 19/20 Q4(b) · a full adder and two more functions on a ROM", *romq("xr-3", [("A", "S", [1, 2, 4, 7]), ("B", "S", [3, 5, 6, 7]), ("C", "P", [0, 2, 4]), ("D", "P", [1, 3, 5, 7])], [5, 7]))
+
+fig_tg("tg")
+
+
+def tgq(key, xnor=False):
+    top, bot = ("B'", "B") if xnor else ("B", "B'")
+    name = "XNOR" if xnor else "exclusive OR (XOR)"
+    fig_tgxor(key, top, bot, title=("XNOR" if xnor else "XOR") + " from two transmission gates and two inverters")
+    rows = []
+    for a in (0, 1):
+        for b in (0, 1):
+            y = (b if a == 0 else 1 - b) ^ int(xnor)
+            assert y == (a ^ b) ^ int(xnor)
+            rows.append([a, b, "closed" if a == 0 else "open", "open" if a == 0 else "closed", f"<b>{y}</b>"])
+    eq = "A'B' + AB = (A ^ B)'" if xnor else "A'B + AB' = A ^ B"
+    st = [
+        ["<b>Transmission gate:</b> an NMOS and a PMOS transistor side by side (in parallel) between X and Y. It has two control inputs, N and P:" + img("tg", "transmission gate")
+         + ul(["N high, P low: both transistors conduct → a <b>closed</b> path between X and Y", "N low, P high: both transistors are off → an <b>open</b> circuit between X and Y"]),
+         "It is a switch. N and P are always driven with opposite values, which is why a circuit that uses one needs an inverter."],
+        [f"<b>{name} gate:</b> two transmission gates and two inverters. A and A' drive the controls, so exactly one gate is closed at a time. TG1 is closed when A = 0 and passes {M(top)}. TG2 is closed when A = 1 and passes {M(bot)}:" + img(key, name),
+         "The two outputs are joined. Only one gate is closed, so they never fight."],
+        ["Check all four input combinations:" + table(["A", "B", "TG1", "TG2", "Y"], rows) + DD("Y = " + eq),
+         f"A = 0 → Y = {top}. A = 1 → Y = {bot}. That is exactly the {'XNOR' if xnor else 'XOR'} truth table."],
+        ["Transistor count: 2 transmission gates × 2 + 2 inverters × 2 = <b>8 transistors</b>.", "Lecture 25, slide 20. A transmission gate is 2 transistors and a CMOS inverter is 2."],
+    ]
+    pr = f"<p>Explain the concept of a transmission gate and show how to construct a two-input {name} gate using transmission gates.</p>" + MK("40%", 10)
+    return pr, st, f"Two transmission gates and two inverters: A = 0 passes {top}, A = 1 passes {bot}, so {M('Y = ' + eq)}. 8 transistors."
+
+
+real("e19-5c", "Exam 19/20 · Q5(c) · transmission gate, XOR from transmission gates · 40%", *tgq("tg-xor"))
+prac("xt-1", "Like 19/20 Q5(c) · XNOR from transmission gates", *tgq("tg-xnor", True))
+
 # ===================================================================== the exam path (the Study path tab)
 # Blocks in the order of the day-before checklist. A "deep" topic opens on the real exam
 # question, with its notes folded away above it. Anything not used here goes to Off path.
@@ -303,11 +479,14 @@ X[-1]["topics"].append(dict(OLD["plan"], qs=[dict(QS["plan-1"])]))
 prac("xs-1", "Two sequences, one circuit: 101 and 011", *A.sd(["101", "011"], "xs-1"), sim=A.sd(["010", "110"], "xs-1s"))
 
 block("Block 1 · Combinational")
+deep("q1", "The whole Question 1", "The real questions: 18/19 Q1 · 19/20 Q1 · on paper first", 3,
+     OLD["c7"]["learn"].replace("2.1, 2.3", "1.2, 1.4").replace("2.3, 2.4", "1.4, 1.5").replace("2.1", "1.2").replace("2.2", "1.3").replace("(group the 0s, 2.4)", "(group the 0s)").replace("(2.5, the hint from class)", "(the hint from class)").replace("(2.6)", "(1.6)"),
+     [("e18-1", ["x1-1", "x1-2", "x1-3"]), ("e19-1", ["x1e-1", "x1e-2", "x1e-3"])])
 keep("c1", [("pp-1a", ["t1-1", "t1-1~", "t1-3"]), ("pp-1b", ["t1-3~", "t1-5", "t1-5~"])], "Lecture 4 · 18/19 Q1(a) · 23/24 Q1(a), (b)", 3)
 keep("c2", [("pp-1c", ["t2-1", "t2-2", "t2-3"]), ("t2-4", ["t2-1~", "t2-2~", "t2-3~"])], "Lectures 4–5 · 18/19 Q1(b) · 19/20 Q1(a) · 23/24 Q1(c)", 3)
 keep("c3", [("t3-3", ["t3-2", "t3-5", "t3-7"]), ("t3-9", ["t3-3~", "t3-7~", "t3-9~"])], "Lectures 5–6 · inside Q1, the hazard question and the design question on all three papers", 3)
 keep("c4", [("pp-1d", ["t4-1", "t4-2", "t4-7"]), ("t4-5", ["t4-5~", "t4-9", "t4-9~"])], "Lecture 6 · 18/19 Q1(c), (d) · 19/20 Q1(b) · 23/24 Q1(d)", 3)
-keep("c6", [("dec-1", ["dec-1~", "dec-3", "dec-3~"]), ("dec-2", [])], "Lecture 9 · 18/19 Q2(a) · 19/20 Q2(a)", 2, title="Decoders")
+keep("c6", [("e18-2a", ["xd-1", "xd-2", "xd-3"]), ("e19-2a", ["xd-4", "xd-5", "xd-6"]), ("dec-2", ["dec-1", "dec-3"])], "Lecture 9 · 18/19 Q2(a) · 19/20 Q2(a)", 2, title="A function on 2-to-4 active-low decoders")
 
 block("Block 2 · The big design question")
 keep("f3", [("t5-1", ["t5-1~", "t5-3", "t5-3~"])], "Lectures 11–12, slides 34–39 · used in every counter and design question", 3, title="Warm-up: JK, T and D flip-flops")
@@ -332,12 +511,49 @@ keep("y5", [("pp-2b", ["t8-4", "t8-4~", "t8-3"]), ("e18-2b", ["e18-2b~", "xh-1",
 keep("y1", [("pp-4a", []), ("pp-4b", []), ("pp-4c", ["t9-1", "t9-5", "t9-7"])], "Lectures 23–24, slides 2–23 · 23/24 Q4", 2, title="Asynchronous circuit: transition table, flow table, stability")
 keep("y2", [("e18-5a", ["e18-5a~", "xa-1", "xa-2"])], "Lectures 23–24, slides 13–16 · 18/19 Q5(a)", 2, title="Asynchronous circuit with two state variables")
 
-block("Block 5 · Facts to memorise")
-keep("m2", [("rom-2", []), ("rom-1", ["rom-1~", "rom-3", "rom-3~"])], "Lecture 21, slides 14–33 · 18/19 Q5(b) · 19/20 Q4", 2, title="SRAM, DRAM and ROM")
-keep("m4", [("cm-1", ["cm-1~", "cm-2", "cm-3"])], "Lecture 25 · 19/20 Q5(c)", 1, title="Transmission gate and XOR")
+block("Block 5 · Memory and transistors")
+keep("m2", [("e18-5b", ["rom-2"]), ("e19-4b", ["xr-1", "xr-2", "xr-3"]), ("rom-1", ["rom-1~", "rom-3", "rom-3~"])], "Lectures 21 and 22 · 18/19 Q5(b) · 19/20 Q4(a), (b)", 2, title="Static against dynamic memory, and functions on a ROM")
+keep("m4", [("e19-5c", ["xt-1", "cm-1", "cm-2"]), ("cm-3", ["cm-1~", "cm-2~", "cm-3~"])], "Lecture 25 · 19/20 Q5(c)", 1, title="Transmission gate and XOR")
 
 block("If time · the class hint")
 keep("c5", [("h1-2", ["h1-2~", "h1-5", "h1-5~"]), ("h1-1", ["h1-1~", "h1-6", "h1-6~"])], "Lecture 10 · hinted in class, but on none of the three papers", 0)
 
 for it in MAINS:  # the similar questions are on the page now, so the old one-at-a-time variant goes
     it.pop("sim", None)
+
+# ===================================================================== the two older papers, in the Exam papers tab
+from final_papers import RC  # noqa: E402  (the rules box for a five-question paper)
+
+real("e19-5ab", "Exam 19/20 · Q5(a), (b) · noise margin, fan-out · 60%",
+     "<p>(a) Define the concept of Noise Margin in digital circuits. (30%)<br>(b) Define the concept of Fan-Out in digital circuits and give an example to show how it is calculated. (30%)</p>",
+     [["<b>Not in this year's slides.</b> Lecture 25 (Physical Transistor Logic) covers MOS transistors, the NMOS and CMOS inverter, CMOS NAND and NOR, and the transmission gate. It has nothing on noise margin or fan-out, so this part is left out.",
+       "This paper was set in a different year. Everything on this site is kept to what the 2026/27 slides cover."]],
+     "Skip: not covered in this year's course.")
+use(PAPERS)
+
+
+def paper(title, pid, qs):
+    part(title)
+    for n, (what, ids) in enumerate(qs, 1):
+        t = topic(f"{pid}-q{n}", f"Question {n}", what, learn=RC if n == 1 else "")
+        t["label"] = "Rules"
+        t["qs"] += [E[i] for i in ids]
+
+
+paper("Semester 1 18/19 · the real paper (5 questions)", "e18", [
+    ("Combinational logic · 20% · 24 minutes", ["e18-1"]),
+    ("Decoders and hazards · 20% · 24 minutes", ["e18-2a", "e18-2b"]),
+    ("Johnson counter and ripple counter · 20% · 24 minutes", ["e18-3a", "e18-3b"]),
+    ("Moore and Mealy, sequence detector · 20% · 24 minutes", ["e18-4a", "e18-4b"]),
+    ("Asynchronous circuit and memory · 20% · 24 minutes", ["e18-5a", "e18-5b"])])
+paper("Autumn 19/20 · the real paper (5 questions)", "e19", [
+    ("Combinational logic and hazards · 20% · 24 minutes", ["e19-1"]),
+    ("Decoders and ripple counter · 20% · 24 minutes", ["e19-2a", "e19-2b"]),
+    ("Moore machine, two sequences · 20% · 24 minutes", ["e19-3"]),
+    ("Memory and ROM · 20% · 24 minutes", ["e19-4a", "e19-4b"]),
+    ("Transistor logic · 20% · 24 minutes", ["e19-5ab", "e19-5c"])])
+_ORDER = ["Semester 1 18/19", "Autumn 19/20", "Autumn 23/24", "4-question mock A", "4-question mock B", "5-question mock 1", "5-question mock 2"]
+PAPERS.sort(key=lambda p: next(i for i, k in enumerate(_ORDER) if p["title"].startswith(k)))
+for p_ in PAPERS:
+    if p_["title"].startswith("5-question mock"):
+        p_["title"] = p_["title"].replace("the hinted shape", "class-hint shape (multiplexers)")

@@ -344,3 +344,303 @@ def p_async2z(Y1, Y2, z, key):
         read.append(f"x = {x}: " + ("settles in " + " or ".join(st_) if st_ else "") + (((", but " if st_ else "") + " and ".join(bad) + " keep sending the circuit to each other, so it never settles from there") if bad else ""))
     s2.append(["Not asked, but read your table: " + ". ".join(read) + ".", "For a fixed x the circuit moves up and down one column until it lands on a circle. A column path with no circle means it oscillates."])
     return s1, s2, tab
+
+
+# ------------------------------------------------------------ figures for the combinational and memory questions
+def _bub(s, x, y, r=4.5):
+    s.add(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="{INK}" stroke-width="2"/>')
+
+
+def fig_e18q1(name):
+    """18/19 Q1, Fig. 1, redrawn with the same wiring as the paper: shared input wires with dots."""
+    s = Svg(660, 330, "Fig. 1")
+    yA, yB, yD, yC = 36, 62, 88, 140
+    for nm, y in (("A", yA), ("B", yB), ("D", yD), ("C", yC)):
+        s.text(34, y + 5, nm, size=16, weight="bold")
+    # A through an inverter, then on to the OR gate; the same wire drops to the middle AND
+    n1 = Gate(s, "NOT", 110, yA - 12, 1, h=24)
+    s.line([(46, yA), n1.ins[0]])
+    g1 = Gate(s, "OR", 250, 30, 3, h=64)
+    s.line([n1.out, (200, yA), (200, g1.ins[0][1]), g1.ins[0]])
+    s.dot(200, yA)
+    s.line([(46, yB), (g1.ins[1][0], yB)])
+    s.line([(46, yD), (230, yD), (230, g1.ins[2][1]), g1.ins[2]])
+    g2 = Gate(s, "AND", 370, 86, 2, h=64)   # (A' + B + D) C
+    s.line([g1.out, (336, g1.out[1]), (336, g2.ins[0][1]), g2.ins[0]])
+    s.line([(46, yC), (350, yC), (350, g2.ins[1][1]), g2.ins[1]])
+    g3 = Gate(s, "AND", 370, 172, 3, h=66)  # A' B C
+    s.line([(200, yA), (200, g3.ins[0][1]), g3.ins[0]])
+    xb, xc = 90, 150
+    s.dot(xb, yB)
+    s.line([(xb, yB), (xb, g3.ins[1][1]), g3.ins[1]])
+    s.dot(xc, yC)
+    s.line([(xc, yC), (xc, g3.ins[2][1]), g3.ins[2]])
+    g4 = Gate(s, "AND", 370, 254, 2, h=60)  # B C'
+    s.dot(xb, g3.ins[1][1])
+    s.line([(xb, g3.ins[1][1]), (xb, g4.ins[0][1]), g4.ins[0]])
+    n2 = Gate(s, "NOT", 190, g4.ins[1][1] - 12, 1, h=24)
+    s.dot(xc, g3.ins[2][1])
+    s.line([(xc, g3.ins[2][1]), (xc, g4.ins[1][1]), n2.ins[0]])
+    s.line([n2.out, g4.ins[1]])
+    g5 = Gate(s, "OR", 520, 172, 3, h=66)
+    s.line([g2.out, (470, g2.out[1]), (470, g5.ins[0][1]), g5.ins[0]])
+    s.line([g3.out, g5.ins[1]])
+    s.line([g4.out, (470, g4.out[1]), (470, g5.ins[2][1]), g5.ins[2]])
+    s.line([g5.out, (g5.out[0] + 40, g5.out[1])])
+    s.text(g5.out[0] + 48, g5.out[1] + 5, "F", size=16, anchor="start", weight="bold")
+    s.text(330, 322, "Fig. 1", size=13, color=MUTED)
+    s.save(os.path.join(FIG, name + ".svg"))
+    return name
+
+
+def fig_dec24(name, names, rows, gate, out="F"):
+    """Two 2-to-4 active-low decoders with active-low enables make a 3-to-8 decoder; one gate collects the outputs.
+    rows: the decoder outputs used. gate: "NAND" (the rows where F = 1) or "AND" (the rows where F = 0)."""
+    x, y, z = names
+    bw, bh, bx = 150, 150, 170
+    H = 2 * bh + 70 + 30
+    gh = max(50, 22 * len(rows) + 10)
+    xg = bx + bw + 150
+    s = Svg(xg + 56 + 90, H, "Two 2-to-4 active-low decoders")
+    pins = {}
+    for d in (0, 1):
+        by = 24 + d * (bh + 40)
+        s.rect(bx, by, bw, bh, fill="#f6f8fa", rx=6)
+        s.text(bx + bw / 2, by + 20, "2-to-4 decoder", size=13, weight="bold")
+        s.text(bx + bw / 2, by + bh - 8, f"rows {4 * d} to {4 * d + 3}", size=12, color=MUTED)
+        for k, (pn, sig) in enumerate((("S₁", y), ("S₀", z))):
+            py = by + 46 + k * 28
+            s.line([(bx - 34, py), (bx, py)])
+            s.text(bx + 7, py + 5, pn, size=13, anchor="start")
+            s.text(bx - 40, py + 5, sig, size=15, anchor="end", weight="bold")
+        py = by + 46 + 2 * 28 + 6
+        _bub(s, bx - 4.5, py)
+        s.line([(bx - 34, py), (bx - 9, py)])
+        s.text(bx + 7, py + 5, "EN", size=13, anchor="start")
+        if d == 0:
+            s.text(bx - 40, py + 5, x, size=15, anchor="end", weight="bold")
+        else:
+            g = Gate(s, "NOT", bx - 34 - 43, py - 11, 1, h=22)
+            s.line([(g.x - 22, py), g.ins[0]])
+            s.text(g.x - 28, py + 5, x, size=15, anchor="end", weight="bold")
+        for k in range(4):
+            py = by + 40 + k * 26
+            r = 4 * d + k
+            _bub(s, bx + bw + 4.5, py)
+            s.line([(bx + bw + 9, py), (bx + bw + 40, py)])
+            s.text(bx + bw - 7, py + 5, str(k), size=13, anchor="end")
+            s.text(bx + bw + 46, py + 5, uni(f"M{r}"), size=14, anchor="start", weight="bold" if r in rows else "normal", color=INK if r in rows else MUTED)
+            pins[r] = (bx + bw + 40, py)
+    gy = H / 2 - gh / 2 - 12
+    g = Gate(s, gate, xg, gy, len(rows), h=gh)
+    for p, r in zip(g.ins, rows):
+        s.line([(p[0] - 26, p[1]), p])
+        s.text(p[0] - 32, p[1] + 5, uni(f"M{r}"), size=15, anchor="end", weight="bold")
+    s.line([g.out, (g.out[0] + 28, g.out[1])])
+    s.text(g.out[0] + 34, g.out[1] + 5, out, size=16, anchor="start", weight="bold")
+    s.text((xg + 146) / 2, H - 8, f"bubble = active low · output M i is 0 only on row i · same name = same wire", size=12, color=MUTED)
+    s.save(os.path.join(FIG, name + ".svg"))
+    return name
+
+
+def fig_rom(name, names, outs, title=None):
+    """ROM as on the slides: a decoder, one word line per address, one OR gate per output, × where a 1 is stored."""
+    n = len(names)
+    N = 1 << n
+    cols = list(outs)
+    bx, by, bw, rh, cw = 70, 24, 120, 30, 62
+    bh = N * rh + 20
+    x0 = bx + bw + 60
+    W = x0 + len(cols) * cw + 40
+    H = by + bh + 142
+    s = Svg(W, H, title or f"{N} × {len(cols)} ROM")
+    s.rect(bx, by, bw, bh, fill="#f6f8fa", rx=6)
+    s.text(bx + bw / 2, by + bh / 2 - 4, f"{n}-to-{N}", size=14, weight="bold")
+    s.text(bx + bw / 2, by + bh / 2 + 14, "decoder", size=14, weight="bold")
+    for i, nm in enumerate(names):
+        py = by + bh * (i + 1) / (n + 1)
+        s.line([(bx - 26, py), (bx, py)])
+        s.text(bx - 32, py + 5, nm, size=15, anchor="end", weight="bold")
+    xs = [x0 + c * cw + cw / 2 for c in range(len(cols))]
+    yb = by + bh + 26
+    for r in range(N):
+        py = by + 10 + r * rh + rh / 2
+        s.line([(bx + bw, py), (xs[-1] + 26, py)], "#8c959f", 1.5)
+        s.text(bx + bw - 7, py + 5, str(r), size=13, anchor="end")
+        for c, k in enumerate(cols):
+            if r in outs[k]:
+                x = xs[c]
+                s.line([(x - 6, py - 6), (x + 6, py + 6)], COL["red"][0], 2.5)
+                s.line([(x - 6, py + 6), (x + 6, py - 6)], COL["red"][0], 2.5)
+    for c, k in enumerate(cols):
+        x = xs[c]
+        s.line([(x, by + 14), (x, yb)], "#8c959f", 1.5)
+        s.add(f'<path d="M{x-17},{yb} Q{x},{yb+12} {x+17},{yb} Q{x+17},{yb+30} {x},{yb+46} Q{x-17},{yb+30} {x-17},{yb} Z" fill="#fff" stroke="{INK}" stroke-width="2"/>')
+        s.line([(x, yb + 46), (x, yb + 62)])
+        s.text(x, yb + 80, k, size=16, weight="bold")
+    s.text(W / 2, H - 6, "× = connected (a stored 1) · each output is the OR of the word lines marked ×", size=12, color=MUTED)
+    s.save(os.path.join(FIG, name + ".svg"))
+    return name
+
+
+def fig_memcells(name):
+    """One SRAM cell and one DRAM cell, as the slides model them."""
+    s = Svg(640, 230, "Static and dynamic memory cells")
+    # SRAM: a latch
+    s.text(150, 24, "Static RAM cell", size=15, weight="bold")
+    s.rect(90, 70, 120, 70, fill="#f6f8fa", rx=6)
+    s.text(150, 100, "latch", size=15, weight="bold")
+    s.text(150, 120, "6 transistors", size=13, color=MUTED)
+    s.line([(40, 105), (90, 105)]); s.text(34, 110, "Input", size=13, anchor="end")
+    s.line([(210, 105), (262, 105)]); s.text(268, 110, "Output", size=13, anchor="start")
+    s.line([(150, 44), (150, 70)]); s.text(150, 40, "Select", size=13)
+    s.text(150, 172, "bit = the state of the latch", size=13, color=MUTED)
+    s.text(150, 192, "stays as long as the power is on", size=13, color=MUTED)
+    # DRAM: a switch and a capacitor
+    ox = 400
+    s.text(ox + 90, 24, "Dynamic RAM cell", size=15, weight="bold")
+    s.line([(ox, 105), (ox + 50, 105)]); s.text(ox - 6, 110, "Input", size=13, anchor="end")
+    s.dot(ox + 50, 105); s.dot(ox + 96, 105)
+    s.line([(ox + 50, 105), (ox + 92, 86)])  # the switch (MOS transistor), drawn open
+    s.line([(ox + 72, 44), (ox + 72, 90)], MUTED, 1.5, dash="4 3"); s.text(ox + 72, 40, "Select", size=13)
+    s.line([(ox + 96, 105), (ox + 190, 105)]); s.text(ox + 196, 110, "Output", size=13, anchor="start")
+    s.dot(ox + 140, 105)
+    s.line([(ox + 140, 105), (ox + 140, 132)])
+    s.line([(ox + 124, 132), (ox + 156, 132)], width=2.5); s.line([(ox + 124, 142), (ox + 156, 142)], width=2.5)
+    s.line([(ox + 140, 142), (ox + 140, 160)])
+    for k, w in enumerate((16, 10, 4)):
+        s.line([(ox + 140 - w, 160 + 5 * k), (ox + 140 + w, 160 + 5 * k)])
+    s.text(ox + 166, 141, "C", size=14, anchor="start", weight="bold")
+    s.text(ox + 90, 196, "bit = charge on the capacitor", size=13, color=MUTED)
+    s.text(ox + 90, 216, "it leaks away, so it must be refreshed", size=13, color=MUTED)
+    s.save(os.path.join(FIG, name + ".svg"))
+    return name
+
+
+def _tg(s, x, y, label, pctl, nctl, w=64, h=50):
+    """Transmission-gate box: P control on top (bubble), N control underneath. Returns (in, out) points."""
+    s.rect(x, y, w, h, fill="#f6f8fa", rx=5)
+    s.text(x + w / 2, y + h / 2 + 5, label, size=14, weight="bold")
+    _bub(s, x + w / 2, y - 4.5)
+    s.line([(x + w / 2, y - 9), (x + w / 2, y - 26)])
+    s.text(x + w / 2, y - 31, pctl, size=15, weight="bold")
+    s.line([(x + w / 2, y + h), (x + w / 2, y + h + 18)])
+    s.text(x + w / 2, y + h + 34, nctl, size=15, weight="bold")
+    return (x, y + h / 2), (x + w, y + h / 2)
+
+
+def fig_tg(name):
+    """(a) the two transistors in parallel, (b) the symbol."""
+    s = Svg(640, 244, "Transmission gate")
+    # (a) NMOS on top (control N), PMOS underneath (control P, bubble)
+    xl, xr, yt, ybm, ym = 90, 250, 80, 140, 110
+    s.line([(40, ym), (xl, ym)]); s.text(34, ym + 5, "X", size=16, anchor="end", weight="bold")
+    s.line([(xr, ym), (300, ym)]); s.text(306, ym + 5, "Y", size=16, anchor="start", weight="bold")
+    s.dot(xl, ym); s.dot(xr, ym)
+    for yy in (yt, ybm):
+        s.line([(xl, ym), (xl, yy), (140, yy)]); s.line([(200, yy), (xr, yy), (xr, ym)])
+        s.line([(140, yy), (200, yy)], width=3)
+    s.line([(140, yt - 9), (200, yt - 9)], width=2.5); s.line([(170, yt - 9), (170, yt - 36)]); s.text(170, yt - 42, "N", size=16, weight="bold")
+    s.line([(140, ybm + 9), (200, ybm + 9)], width=2.5); _bub(s, 170, ybm + 13.5); s.line([(170, ybm + 18), (170, ybm + 44)]); s.text(170, ybm + 62, "P", size=16, weight="bold")
+    s.text(214, yt - 12, "NMOS", size=12, anchor="start", color=MUTED); s.text(214, ybm + 24, "PMOS", size=12, anchor="start", color=MUTED)
+    s.text(170, 236, "(a) NMOS and PMOS in parallel", size=13, color=MUTED)
+    # (b) symbol
+    a, b = _tg(s, 450, 85, "TG", "P", "N")
+    s.line([(400, a[1]), a]); s.text(394, a[1] + 5, "X", size=16, anchor="end", weight="bold")
+    s.line([b, (564, b[1])]); s.text(570, b[1] + 5, "Y", size=16, anchor="start", weight="bold")
+    s.text(482, 236, "(b) symbol · bubble = the PMOS control", size=13, color=MUTED)
+    s.save(os.path.join(FIG, name + ".svg"))
+    return name
+
+
+def fig_tgxor(name, top="B", bottom="B'", out="Y", title="XOR from two transmission gates and two inverters"):
+    """TG1 is closed when A = 0 and passes `top`. TG2 is closed when A = 1 and passes `bottom`."""
+    s = Svg(600, 330, title)
+    # the two inverters
+    g = Gate(s, "NOT", 70, 26, 1, h=24); s.line([(44, 38), g.ins[0]]); s.text(38, 43, "A", size=16, anchor="end", weight="bold")
+    s.line([g.out, (g.out[0] + 22, 38)]); s.text(g.out[0] + 28, 43, "A'", size=16, anchor="start", weight="bold")
+    g = Gate(s, "NOT", 70, 66, 1, h=24); s.line([(44, 78), g.ins[0]]); s.text(38, 83, "B", size=16, anchor="end", weight="bold")
+    s.line([g.out, (g.out[0] + 22, 78)]); s.text(g.out[0] + 28, 83, "B'", size=16, anchor="start", weight="bold")
+    s.text(96, 118, "two inverters", size=12, color=MUTED)
+    a1, b1 = _tg(s, 330, 70, "TG1", "A", "A'")
+    a2, b2 = _tg(s, 330, 210, "TG2", "A'", "A")
+    s.line([(270, a1[1]), a1]); s.text(264, a1[1] + 5, top, size=16, anchor="end", weight="bold")
+    s.line([(270, a2[1]), a2]); s.text(264, a2[1] + 5, bottom, size=16, anchor="end", weight="bold")
+    xo = 470
+    s.line([b1, (xo, b1[1]), (xo, b2[1]), b2]); ymid = (b1[1] + b2[1]) / 2
+    s.dot(xo, ymid); s.line([(xo, ymid), (xo + 50, ymid)]); s.text(xo + 56, ymid + 5, out, size=16, anchor="start", weight="bold")
+    s.text(300, 322, "bubble = PMOS control · a gate is closed when its bubble input is 0 · same name = same wire", size=12, color=MUTED)
+    s.save(os.path.join(FIG, name + ".svg"))
+    return name
+
+
+# ------------------------------------------------------------ a function on two 2-to-4 active-low decoders (18/19 Q2(a), 19/20 Q2(a))
+def p_dec24(names, expr, key, out="F"):
+    x, y, z = names
+    ms = minterms(expr, names)
+    zs = [m for m in range(8) if m not in ms]
+    gate = "NAND" if len(ms) < len(zs) else "AND"
+    use = ms if gate == "NAND" else zs
+    for m in range(8):  # simulate the two decoders and the gate on every row
+        en = [(m >> 2) == 0, (m >> 2) == 1]  # active-low enables: x and x'
+        M = [0 if (en[i >> 2] and (m & 3) == (i & 3)) else 1 for i in range(8)]
+        f = (1 - min(M[r] for r in use)) if gate == "NAND" else min(M[r] for r in use)
+        assert f == int(m in ms), (expr, m)
+    fig_dec24(key + "-dec", names, use, gate, out)
+    rows = [list(bits(m, 3)) + [f"<b>{int(m in ms)}</b>"] for m in range(8)]
+    lst = lambda v: ", ".join(map(str, v))
+    Ml = lambda v: " \\cdot ".join(f"M_{{{r}}}" for r in v)
+    m1 = ms[0]
+    if gate == "NAND":
+        collect = [f"Collect the outputs. F is 1 on rows {lst(ms)}:" + "$$" + out + " = " + " + ".join(f"m_{{{r}}}" for r in ms) + " = \\big(" + Ml(ms) + "\\big)'$$"
+                   + f"So one <b>NAND gate</b> fed by decoder outputs {lst(ms)}.",
+                   f"De Morgan: an OR of minterms is a NAND of the inverted minterms, and the inverted minterms are exactly what an active-low decoder gives you. The slides' way also works: an AND gate over the rows where F = 0 ({lst(zs)}), but that needs {len(zs)} inputs instead of {len(ms)}."]
+    else:
+        collect = [f"Collect the outputs. F is 0 on rows {lst(zs)}:" + "$$" + out + " = " + pi(zs) + " = " + Ml(zs) + "$$"
+                   + f"So one <b>AND gate</b> fed by decoder outputs {lst(zs)}.",
+                   f"Slide 12: an active-low decoder gives maxterms, and a product of maxterms needs an AND gate. A NAND gate over the rows where F = 1 ({lst(ms)}) works too, by De Morgan."]
+    steps = [
+        [f"<b>Truth table</b> ({x}, {y}, {z} → 8 rows):" + table(list(names) + [out], rows) + "$$" + out + f"({x}, {y}, {z}) = " + sigma(ms) + " = " + pi(zs) + "$$",
+         "A decoder question never needs a K-map. It needs the list of row numbers."],
+        [f"<b>Make a 3-to-8 decoder from two 2-to-4 decoders.</b> A 2-to-4 decoder has only two inputs, and F has three variables. Put <b>{y} and {z}</b> on S<sub>1</sub>S<sub>0</sub> of <b>both</b> decoders. Use <b>{x}</b> on the enable inputs to switch on one decoder at a time:"
+         + ul([f"decoder 1: EN = {x}. The enable is active low, so it is on when {x} = 0 → rows 0 to 3", f"decoder 2: EN = {x}' (one NOT gate). It is on when {x} = 1 → rows 4 to 7"]),
+         "Lecture 9, slide 9: when the top variable is 0 the first decoder makes outputs 0 to 3, when it is 1 the second makes outputs 4 to 7. A disabled active-low decoder has all its outputs at 1."],
+        ["<b>Active low</b> means the selected output goes to <b>0</b> and every other output stays at 1. So output i is 0 only on row i. That is <b>maxterm M<sub>i</sub></b>, the inverse of minterm m<sub>i</sub>.",
+         "Slides 10 and 11: active-high decoders generate minterms, active-low decoders generate maxterms."],
+        collect,
+        ["<b>Logic diagram:</b>" + img(key + "-dec", "two 2-to-4 decoders") + f"<p>External gates: one NOT (for the second enable) and one {gate}.</p>",
+         "Label the gate inputs with the decoder output names instead of drawing long wires."],
+        [f"<b>Check one row.</b> {x}{y}{z} = {bits(m1, 3)} (row {m1}): decoder {1 + (m1 >> 2)} is enabled and its output {m1 & 3} goes to 0, so M<sub>{m1}</sub> = 0. "
+         + (f"A 0 into the NAND gate gives {out} = 1 ✓." if gate == "NAND" else f"M<sub>{m1}</sub> is not connected to the AND gate, and all the connected outputs are 1, so {out} = 1 ✓."),
+         "One row with F = 1 is enough to catch a swapped enable or the wrong gate."],
+    ]
+    return steps, f"{gate} of decoder outputs {lst(use)} · {y}, {z} on the selects of both decoders · EN = {x} and {x}'"
+
+
+# ------------------------------------------------------------ functions on a ROM (19/20 Q4(b), Lecture 22 slides 3 to 5)
+def p_rom(names, funcs, key, ask):
+    """funcs: [(name, "S" or "P", row list)]. ask: the addresses whose contents the question wants."""
+    n = len(names)
+    N = 1 << n
+    outs = {}
+    conv = []
+    for nm, kind, lst_ in funcs:
+        outs[nm] = sorted(lst_) if kind == "S" else [m for m in range(N) if m not in lst_]
+        if kind == "P":
+            conv.append("$" + nm + " = " + pi(sorted(lst_)) + " = " + sigma(outs[nm]) + "$")
+    word = lambda m: "".join(str(int(m in outs[k])) for k in outs)
+    fig_rom(key + "-rom", names, outs)
+    rows = [[m, " ".join(bits(m, n))] + [f"<b>{c}</b>" if c == "1" else c for c in word(m)] for m in range(N)]
+    v = ", ".join(names)
+    steps = [
+        [f"<b>What a {N} × {len(outs)} ROM is.</b> {N} words of {len(outs)} bits: <b>{n} address inputs</b> and <b>{len(outs)} data outputs</b>. Inside: a {n}-to-{N} decoder (one word line per address) and {len(outs)} OR gates (one per output). "
+         f"Put {v} on the address inputs. Each function is one output column.", "A ROM is a truth table in hardware: the address is the input combination, the stored word is the outputs for that row."],
+        ["<b>Write every function as a list of minterms.</b> " + ("A product of maxterms lists the rows that are 0, so its minterms are all the other rows:" + ul(conv) if conv else "They are already sums of minterms."),
+         "The decoder makes minterms, so the ROM needs the rows where each output is 1."],
+        ["<b>ROM truth table = the memory contents.</b> One row per address. Put a 1 under each function that has that row in its list:" + table(["Address", " ".join(names)] + list(outs), rows),
+         "Fill one column at a time. Each row, read across, is the word stored at that address."],
+        ["<b>Program it.</b> Each 1 in the table is a connection between that word line and that output's OR gate:" + img(key + "-rom", "ROM connections"),
+         "Lecture 21: a connected cross point (fuse left intact) stores a 1, a blown fuse stores a 0."],
+        ["<b>Contents asked for.</b> " + " · ".join(f"address {a} ({bits(a, n)}): <b>{word(a)}</b>" for a in ask) + f" (in the order {''.join(outs)}).", "Read the row of the table for that address."],
+    ]
+    return steps, outs, " · ".join(f"address {a}: {word(a)}" for a in ask)
