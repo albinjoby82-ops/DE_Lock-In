@@ -24,9 +24,10 @@ sub,sup{line-height:0}
 nav{border-right:1px solid var(--rule);position:sticky;top:0;height:100vh;overflow:auto;padding:28px 22px 40px;font-size:16px;line-height:1.35}
 nav h1{font-size:23px;font-weight:700;margin:0;letter-spacing:.01em}
 nav .sub{color:var(--mute);margin:2px 0 14px}
-.mode{display:flex;border:1px solid var(--rule);margin-bottom:12px}
-.mode button{flex:1;padding:6px 4px;font-size:14.5px;white-space:nowrap}
-.mode button+button{border-left:1px solid var(--rule)}
+.mode{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule);margin-bottom:12px}
+.mode button{padding:6px 4px;font-size:14.5px;white-space:nowrap}
+.mode button:nth-child(even){border-left:1px solid var(--rule)}
+.mode button:nth-child(n+3){border-top:1px solid var(--rule)}
 .mode button.on{background:var(--acc);color:#fff}
 .prog{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:15px;margin-bottom:18px}
 .prog .bar{flex:1;height:3px;background:var(--hair)}
@@ -200,15 +201,15 @@ table.tt{border-collapse:collapse;margin:0 auto;font-size:17px;line-height:1.4;b
 </div>
 <button class="nbtn" id="nbtn">✎ Notes</button>
 <div class="npanel" id="npanel"></div>
-<script src="data.js?v=537e5aba"></script>
+<script src="data.js?v=d2881f26"></script>
 <script src="mynotes.js?v=11"></script>
 <script src="demos.js?v=9b4c536e"></script>
 <script>
 (function(){
 var KEY='delockin-final-v2', st={}, mode='path', D, list;
-var MODES=[['path','Study path'],['papers','Exam papers']];
+var MODES=[['path','Study path'],['types','Exam types'],['papers','Exam papers'],['off','Off path']].filter(function(m){return window.DATA[m[0]]&&window.DATA[m[0]].length});
 try{mode=localStorage.getItem(KEY+'-mode')||'path'}catch(e){}
-if(!window.DATA[mode])mode='path';
+if(!window.DATA[mode]||!window.DATA[mode].length)mode='path';
 // flatten every question into one numbered list: part.topic.question
 function load(){
   D=window.DATA[mode];list=[];
@@ -234,8 +235,8 @@ restore();
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
 function math(node){if(window.renderMathInElement)renderMathInElement(node,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}
 function tidy(node){var ts=node.querySelectorAll('table.tt');for(var k=0;k<ts.length;k++){var rows=ts[k].rows,wide={},i,j;for(i=0;i<rows.length;i++)for(j=0;j<rows[i].cells.length;j++)if(rows[i].cells[j].tagName==='TD'&&rows[i].cells[j].textContent.length>16)wide[j]=1;for(i=0;i<rows.length;i++)for(j=0;j<rows[i].cells.length;j++)if(wide[j])rows[i].cells[j].className='l'}}
-function isExam(q){return q.id.indexOf('pp-')===0}
-function short(ref){var s=ref.replace(/^Exam 23\/24 · /,'Exam 23/24 ').replace(/ · \d+%$/,'').replace(/^Slides? [\d–]+( exercise)?: /,'');return s.charAt(0).toUpperCase()+s.slice(1)}
+function isExam(q){return /^(pp|e18|e19)-/.test(q.id)}
+function short(ref){var s=ref.replace(/^Exam (\d\d\/\d\d) · /,'Exam $1 ').replace(/ · \d+%$/,'').replace(/^Slides? [\d–]+( exercise)?: /,'');return s.charAt(0).toUpperCase()+s.slice(1)}
 function mark(id){return st[id]==='again'?'↺':''}
 function toggleSkip(id){if(st[id]==='skip')delete st[id];else st[id]='skip';save();render()}
 function toggleDone(id){if(st[id]==='done')delete st[id];else st[id]='done';save();render()}
@@ -278,12 +279,15 @@ function nav(){
       tb.onclick=function(){if(openT[x.t.id]){delete openT[x.t.id];nav()}else if(list[cur].t===x.t){openT[x.t.id]=1;nav()}else go(i)};
       n.appendChild(tb)}
     if(!openT[x.t.id])return;
-    var b=el('button','qlink '+col(x.pi)+(isExam(x.q)&&mode==='path'?' ex':'')+(i===cur?' on':'')+(st[x.q.id]?' '+st[x.q.id]:''),'<span class="num">'+x.num+'</span><span class="r">'+short(x.q.ref)+'</span>'+(notes[x.q.id]?'<span class="nt" title="You wrote a note">✎</span>':'')+'<span class="m">'+mark(x.q.id)+'</span><span class="tk" title="Mark as got it (click again to clear)">✓</span><span class="xk" title="Mark as not studied (click again to clear)">✗</span>');
+    var b=el('button','qlink '+col(x.pi)+(isExam(x.q)&&mode!=='papers'?' ex':'')+(i===cur?' on':'')+(st[x.q.id]?' '+st[x.q.id]:''),'<span class="num">'+x.num+'</span><span class="r">'+short(x.q.ref)+'</span>'+(notes[x.q.id]?'<span class="nt" title="You wrote a note">✎</span>':'')+'<span class="m">'+mark(x.q.id)+'</span><span class="tk" title="Mark as got it (click again to clear)">✓</span><span class="xk" title="Mark as not studied (click again to clear)">✗</span>');
     b.onclick=function(ev){if(ev.target.classList.contains('xk')){ev.stopPropagation();toggleSkip(x.q.id);return}if(ev.target.classList.contains('tk')){ev.stopPropagation();toggleDone(x.q.id);return}go(i)};
     n.appendChild(b);
   });
-  if(mode==='path')n.appendChild(el('div','cut','<i>Click a part to unfold it. Click a topic to go to it.</i> ★★★ = fits the hinted exam: multiplexers, or a main sequential-logic method. <b>Bold</b> = a real exam part. Mid-term topics (number systems, adders) are on the <a href="../index.html">mid-term site</a>.'));
-  else n.appendChild(el('div','cut','<i>Do these last, on paper, against the clock.</i> The two 5-question mocks follow the hint from class: 1 on multiplexers, 4 on sequential logic. Then the real Autumn 23/24 paper (4 questions, a different lecturer) and two mocks in its shape.<br>Content version '+window.DATA.version+'.'));
+  var FOOT={path:'<i>Today: one topic at a time, in order. Click a topic to go to it.</i> ★★★ = on all three real papers (18/19, 19/20, 23/24). ★★ = on two. ★ = on one. <b>Bold</b> = a real exam part. Everything that was cut is in <b>Off path</b>.',
+    types:'<i>Tomorrow: practise by question type.</i> Each type has the pattern, the <b>real exam questions</b> (bold) worked in full, then more in the same style. Do them on paper first.',
+    papers:'<i>Do these last, on paper, against the clock.</i> The three real papers come first: 18/19 and 19/20 (five questions each) and 23/24 (four questions). The mocks follow.',
+    off:'<i>Not needed for the exam plan.</i> These topics and extra questions are on none of the three real papers. Come back only if you have time.'};
+  n.appendChild(el('div','cut',FOOT[mode]+'<br>Content version '+window.DATA.version+'. Mid-term topics are on the <a href="../index.html">mid-term site</a>.'));
   n.scrollTop=keep;
   var on=n.querySelector('.qlink.on');
   if(on){var r=on.getBoundingClientRect(),nr=n.getBoundingClientRect();if(r.top<nr.top+40||r.bottom>nr.bottom-20)n.scrollTop+=r.top-nr.top-nr.height/3}
@@ -299,7 +303,7 @@ function render(){
 
   if(o.page){
     v.appendChild(el('div','pagebody',o.q));
-    var pr0=el('div','row');var s0=el('button','b pri','Start the path →');s0.onclick=function(){go(cur+1)};pr0.appendChild(s0);v.appendChild(pr0);
+    var pr0=el('div','row');var s0=el('button','b pri','Start →');s0.onclick=function(){go(cur+1)};pr0.appendChild(s0);v.appendChild(pr0);
     tidy(v);math(v);if(window.mountDemos)mountDemos(v,t.id);return;
   }
   // notes: open on the first question of a topic, closed after

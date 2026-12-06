@@ -18,9 +18,13 @@ sys.path.insert(0, HERE)
 import final_site as site  # noqa: E402
 import final_path_a, final_path_b, final_path_c, final_papers  # noqa: E402,F401
 import final_demos  # noqa: E402,F401  (the "Try it" boxes at the top of the notes)
+import final_trim  # noqa: E402  (cuts the path down to what the three real papers ask)
 
-VERSION = "2026-11-29c"
-data = dict(version=VERSION, module="EEEN20050 Digital Electronics", path=site.PATH, papers=site.PAPERS)
+final_trim.apply()
+MODES = ("path", "types", "papers", "off")
+
+VERSION = "2026-12-06a"
+data = dict(version=VERSION, module="EEEN20050 Digital Electronics", path=site.PATH, types=getattr(site, "TYPES", []), papers=site.PAPERS, off=site.OFF)
 
 # unicode super/subscripts have no glyph in the page font: turn them into real <sup>/<sub>
 SUP = dict(zip("⁰¹²³⁴⁵⁶⁷⁸⁹⁺ⁿᵏᵐ", "0123456789+nkm"))
@@ -44,7 +48,7 @@ clean(data)
 
 # ---------------------------------------------------------------- checks
 ids, nq, nsim = {}, 0, 0
-for mode in ("path", "papers"):
+for mode in MODES:
     seen = set()
     for p in data[mode]:
         for t in p["topics"]:
@@ -93,6 +97,8 @@ h2 = re.sub(r'<script src="demos\.js(\?v=\w+)?"></script>', f'<script src="demos
 with open(ip, "w", encoding="utf8") as f:
     f.write(h2)
 print("study path:", sum(len(p["topics"]) for p in site.PATH), "topics,", data["path_n"], "screens")
+print("exam types:", sum(len(p["topics"]) for p in data["types"]), "types,", data["types_n"], "screens")
 print("papers:", len(site.PAPERS), "papers,", data["papers_n"], "parts")
+print("off path:", sum(len(p["topics"]) for p in site.OFF), "topics,", data["off_n"], "screens")
 print("questions", nq, "· similar questions", nsim, "· figures", len(used), "· data.js?v=" + ver)
 print("demos:", len(have), "written,", len(want), "used in the notes · demos.js?v=" + dver)
