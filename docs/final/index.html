@@ -73,6 +73,10 @@ nav .sub{color:var(--mute);margin:2px 0 14px}
 .qlink .tk{width:1em;text-align:center;font-size:14px;color:var(--ok);opacity:0;cursor:pointer}
 .qlink:hover .tk{opacity:.45}.qlink .tk:hover{opacity:1}
 .qlink.done .tk{opacity:1;font-weight:700}.qlink.on .tk{color:#fff}.qlink.on .xk{color:#fff}
+.qlink .bk{width:1em;text-align:center;font-size:14px;color:#a16207;opacity:0;cursor:pointer}
+.qlink:hover .bk{opacity:.55}.qlink .bk:hover{opacity:1}
+.qlink .bk.on{opacity:1}.qlink.on .bk{color:#fff}
+@media (hover:none){.qlink .bk,.qlink .tk,.qlink .xk{opacity:.4}}
 .qlink.skip .r,.qlink.skip .num{color:var(--mute)}.qlink.on.skip .r,.qlink.on.skip .num{color:#fff}
 .b.skipb{border-color:#b3261e;color:#b3261e}
 .cut{font-size:14px;color:var(--mute);margin-top:22px;border-top:1px solid var(--hair);padding-top:10px}
@@ -180,7 +184,7 @@ nav.big .qlink{padding:1px 4px 1px 0;gap:6px}
 nav.big .qlink .num{font-size:12px;min-width:3.1em;padding-left:1.2em}
 nav.big .qlink .r{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
 nav.big .qlink.ex .r{font-weight:400}
-nav.big .qlink .tk,nav.big .qlink .xk,nav.big .qlink .m{font-size:12.5px}
+nav.big .qlink .tk,nav.big .qlink .xk,nav.big .qlink .bk,nav.big .qlink .m{font-size:12.5px}
 
 /* figures and tables: print-like */
 .fig{margin:14px 0;text-align:center;overflow-x:auto}
@@ -347,8 +351,8 @@ function nav(){
       tb.onclick=function(){if(openT[x.t.id]){delete openT[x.t.id];nav()}else if(list[cur].t===x.t){openT[x.t.id]=1;nav()}else go(i)};
       n.appendChild(tb)}
     if(!openT[x.t.id])return;
-    var b=el('button','qlink '+col(x.pi)+(isExam(x.q)&&mode!=='papers'?' ex':'')+(i===cur?' on':'')+(st[x.q.id]?' '+st[x.q.id]:''),'<span class="num">'+x.num+'</span><span class="r">'+(mode==='path'?short(x.q.ref).replace(/^Exam /,''):short(x.q.ref))+(hasBm(x.q)?' <span class="bs">★</span>':'')+'</span>'+(notes[x.q.id]?'<span class="nt" title="You wrote a note">✎</span>':'')+'<span class="m">'+mark(x.q.id)+'</span><span class="tk" title="Mark as got it (click again to clear)">✓</span><span class="xk" title="Mark as not studied (click again to clear)">✗</span>');
-    b.onclick=function(ev){if(ev.target.classList.contains('xk')){ev.stopPropagation();toggleSkip(x.q.id);return}if(ev.target.classList.contains('tk')){ev.stopPropagation();toggleDone(x.q.id);return}go(i)};
+    var b=el('button','qlink '+col(x.pi)+(isExam(x.q)&&mode!=='papers'?' ex':'')+(i===cur?' on':'')+(st[x.q.id]?' '+st[x.q.id]:''),'<span class="num">'+x.num+'</span><span class="r">'+(mode==='path'?short(x.q.ref).replace(/^Exam /,''):short(x.q.ref))+(!isBm(x.q.id)&&hasBm(x.q)?' <span class="bs" title="A similar question on this page is bookmarked">★</span>':'')+'</span>'+(notes[x.q.id]?'<span class="nt" title="You wrote a note">✎</span>':'')+'<span class="m">'+mark(x.q.id)+'</span><span class="bk'+(isBm(x.q.id)?' on':'')+'" title="'+(isBm(x.q.id)?'Remove bookmark':'Bookmark this question')+'">'+(isBm(x.q.id)?'★':'☆')+'</span><span class="tk" title="Mark as got it (click again to clear)">✓</span><span class="xk" title="Mark as not studied (click again to clear)">✗</span>');
+    b.onclick=function(ev){if(ev.target.classList.contains('bk')){ev.stopPropagation();toggleBm(x.q.id);return}if(ev.target.classList.contains('xk')){ev.stopPropagation();toggleSkip(x.q.id);return}if(ev.target.classList.contains('tk')){ev.stopPropagation();toggleDone(x.q.id);return}go(i)};
     n.appendChild(b);
   });
   var FOOT={path:'<i>Read the question, struggle, open the notes, then do three more.</i> ★★★ = on all three real papers (18/19, 19/20, 23/24). ★★ = on two. ★ = on one. <b>Bold</b> = a real exam question. Each topic: the real question first, then more of the same type.',
