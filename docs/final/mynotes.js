@@ -42,27 +42,17 @@ window.MYNOTES = [
     '<mark><b>Method:</b> 1. rows where F = 1 (Σm) · 2. which decoder and output for each row · 3. one NAND over those outputs · 4. draw it, trace one row.</mark>',
     'Example 18/19 Q2(a): $F = x\'y + xyz = \\Sigma m(2, 3, 7)$ → NAND of decoder 1 outputs 2, 3 and decoder 2 output 3.'
   ]},
-  {topic: 'Decoders: active high against active low (same F)', items: [
-    'Same function both times: $F = \\Sigma m(2, 3, 7)$ (18/19 Q2(a)). Only the decoder type changes.',
+  {topic: 'Decoders: active high against active low', items: [
     '<div style="display:flex;flex-wrap:wrap;gap:14px">'
-    + '<div style="flex:1;min-width:260px"><b>Active high: SOP, OR gate</b><img src="fig/dh-1-dec.svg" alt="Active-high decoders: NOT on the top x, no bubbles, OR of m2, m3, m7" style="width:100%;height:auto;display:block;margin:4px 0">'
-    + 'Outputs are minterms: $m_i = 1$ only on row i.'
-    + '$$F = m_2 + m_3 + m_7$$$$F = x\'yz\' + x\'yz + xyz$$</div>'
-    + '<div style="flex:1;min-width:260px"><b>Active low: maxterms, NAND gate</b><img src="fig/e18-q2a-dec.svg" alt="Active-low decoders: NOT on the bottom x, bubbles, NAND of M2, M3, M7" style="width:100%;height:auto;display:block;margin:4px 0">'
-    + 'Outputs are maxterms: $M_i = m_i\' = 0$ only on row i.'
-    + '$$F = (M_2 \\cdot M_3 \\cdot M_7)\' = m_2 + m_3 + m_7$$$$F = \\Pi M(0, 1, 4, 5, 6)$$</div></div>',
-    '<mark><b>The difference: everything flips together</b></mark>'
-    + '<table class="tt small"><thead><tr><th></th><th>Active high</th><th>Active low</th></tr></thead><tbody>'
+    + '<div style="flex:1;min-width:260px"><b>Active high → OR</b><img src="fig/dh-1-dec.svg" alt="Active-high decoders with OR gate" style="width:100%;height:auto;display:block;margin:4px 0">'
+    + '$$F = m_2 + m_3 + m_7 \\quad \\text{(SOP)}$$</div>'
+    + '<div style="flex:1;min-width:260px"><b>Active low → NAND</b><img src="fig/e18-q2a-dec.svg" alt="Active-low decoders with NAND gate" style="width:100%;height:auto;display:block;margin:4px 0">'
+    + '$$F = (M_2 M_3 M_7)\' = \\Pi M(0, 1, 4, 5, 6)$$</div></div>',
+    '<table class="tt small"><thead><tr><th></th><th>Active high</th><th>Active low</th></tr></thead><tbody>'
     + '<tr><td>Gate</td><td><b>OR</b></td><td><b>NAND</b></td></tr>'
-    + '<tr><td>Circles (bubbles)</td><td>none</td><td>on every output and on EN</td></tr>'
-    + '<tr><td>EN is on when</td><td>EN = 1</td><td>EN = 0</td></tr>'
-    + '<tr><td>Top decoder (rows 0 to 3) EN</td><td><b>x\'</b> (NOT gate here)</td><td><b>x</b></td></tr>'
-    + '<tr><td>Bottom decoder (rows 4 to 7) EN</td><td><b>x</b></td><td><b>x\'</b> (NOT gate here)</td></tr>'
-    + '<tr><td>Output wires</td><td>$m_i$: 1 on row i</td><td>$M_i$: 0 on row i</td></tr>'
-    + '<tr><td>F written as</td><td>SOP: $\\Sigma m$ of the 1 rows</td><td>NAND of $M_i$ for the 1 rows $= \\Pi M$ of the 0 rows</td></tr></tbody></table>',
-    '<mark>Why NAND: a NAND is an OR with bubbles on its inputs. Those bubbles cancel the bubbles on the decoder outputs, so it is the OR circuit again.</mark>',
-    '<mark class="red">Either way, the gate takes the outputs for the rows where <b>F = 1</b> (2, 3, 7). Only the gate and the NOT position change.</mark>',
-    'Also valid on active low: an <b>AND</b> of the 0 rows $M_0 M_1 M_4 M_5 M_6$ gives F directly (the POS), but that is 5 inputs against 3.'
+    + '<tr><td>Circles</td><td>none</td><td>outputs and EN</td></tr>'
+    + '<tr><td>NOT on x</td><td><b>top</b> decoder</td><td><b>bottom</b> decoder</td></tr></tbody></table>',
+    '<mark class="red">Both: the gate takes the <b>F = 1</b> rows.</mark>'
   ]},
   {topic: 'SR latch', items: [
     '<mark>Two NOR gates. Each gate\'s output is wired back into the other gate.</mark>',
