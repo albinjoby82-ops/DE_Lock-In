@@ -95,9 +95,15 @@ window.MYNOTES = [
     '<mark><b>D flip-flops, count UP</b></mark>'
     + '<img src="fig/t6-1-circuit.svg" alt="3-bit ripple count-up counter, D flip-flops" style="width:100%;height:auto;display:block;margin:6px 0">'
     + 'One change: the next clock comes from <b>Q\'</b> instead of Q.',
-    '<mark><b>Waveforms, count down</b> (asked in 23/24 Q2(a))</mark>'
-    + '<img src="fig/pp-q2a-wave.svg" alt="CLK, Q0, Q1, Q2 waveforms counting down from 111" style="width:100%;height:auto;display:block;margin:6px 0">'
-    + 'Each line flips when the one above <b>rises</b>.',
+    '<mark class="red"><b>Waveforms: count up against count down. Spot the difference.</b></mark> (23/24 Q2(a) asked for the count-down one.)'
+    + '<div style="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0">'
+    + '<div style="flex:1;min-width:300px"><img src="fig/note-ripple-cmp-up.svg" alt="Count up waveforms: each line flips when the one above falls" style="width:100%;height:auto;display:block"></div>'
+    + '<div style="flex:1;min-width:300px"><img src="fig/note-ripple-cmp-down.svg" alt="Count down waveforms: each line flips when the one above rises" style="width:100%;height:auto;display:block"></div></div>'
+    + '<table class="tt small"><thead><tr><th></th><th>Count up</th><th>Count down</th></tr></thead><tbody>'
+    + '<tr><td>Each line flips when the one above</td><td><b>falls</b></td><td><b>rises</b></td></tr>'
+    + '<tr><td>Next clock is wired from</td><td>Q\'</td><td>Q</td></tr>'
+    + '<tr><td>First clock edge from 000</td><td>only $Q_0$ flips → 001</td><td>all three flip → 111</td></tr></tbody></table>'
+    + '<b>Same in both:</b> $Q_0$ flips on every rising clock edge. <b>2-second test:</b> look where $Q_1$ changes. Lined up with $Q_0$ going <b>down</b> → count up. Lined up with $Q_0$ going <b>up</b> → count down.',
     '<b>JK flip-flops, count down</b> (19/20 Q2(b))'
     + '<img src="fig/e19-q2b-circuit.svg" alt="3-bit ripple count-down counter, JK flip-flops" style="width:100%;height:auto;display:block;margin:6px 0">',
     'Waveforms: $Q_0$ flips every clock edge, $Q_1$ every 2, $Q_2$ every 4 → frequency halves each stage: $f/2,\\ f/4,\\ f/8$.',
@@ -113,8 +119,6 @@ window.MYNOTES = [
     + '<li>So it counts 111, 110, 101 … 000 and repeats, with each change <b>rippling</b> from one stage to the next.</li></ol>'
     + 'D flip-flops: same 3 lines, but line 1 is “because D = Q\'”.'
     + '</div>',
-    '<mark><b>Waveforms, count up</b> (Q\' to the next clock), from 000:</mark> $Q_0$ flips on every edge · $Q_1$ flips when $Q_0$ <b>falls</b> · $Q_2$ flips when $Q_1$ <b>falls</b>. (Count down: each line flips when the one above it <b>rises</b>.)'
-    + '<img src="fig/note-ripple-up-wave.svg" alt="CLK, Q0, Q1, Q2 waveforms counting up from 000" style="width:100%;height:auto;display:block;margin:6px 0">',
     '<mark class="red"><b>"Explain how it can be used as a frequency divider"</b></mark>'
     + '<ol style="margin:4px 0 0;padding-left:1.3em"><li>Each flip-flop toggles once per clock edge it receives, so its output does <b>one full cycle for every two input cycles</b>.</li>'
     + '<li>So each stage <b>halves</b> the frequency of the signal clocking it: $Q_0 = f/2,\\ Q_1 = f/4,\\ Q_2 = f/8$.</li>'

@@ -555,6 +555,47 @@ def fig_ripple_wave(name, n, down, title="Waveforms"):
     return name
 
 
+def fig_ripple_cmp(name, down, n=3):
+    """One half of the up-against-down comparison: the waveforms with every edge that triggers the next stage
+    circled, and an arrow from it to the flip it causes."""
+    RED = "#c4262e"
+    rows, vals = ripple_sim(n, down)
+    cols = [INK, "#0b5cad", "#1a7f37", "#bc4c00"]
+    data = [("CLK", rows[0])] + [("Q" + SUB[b], rows[b + 1], cols[b + 1]) for b in range(n)]
+    step, lw, x0, y0, h, gap = 30, 48, 8, 66, 24, 20
+    half = step / 2
+    W = x0 + lw + len(rows[0]) * half + 14
+    H = y0 + (n + 1) * (h + gap) - gap + 62
+    s = Svg(W, H, "Count " + ("down" if down else "up") + ": waveforms")
+    s.text(W / 2, 20, "COUNT " + ("DOWN" if down else "UP"), size=16, weight="bold")
+    s.text(W / 2, 37, "next clock from " + ("Q" if down else "Q'"), size=12, color=MUTED)
+    rise = [i for i in range(1, len(rows[0])) if rows[0][i - 1] == "0" and rows[0][i] == "1"]
+    S.timing(s, x0, y0, data, step=step, h=h, gap=gap, label_w=lw, edges=rise)
+    for i, v in enumerate(vals):
+        if i % 2 == 1:
+            s.text(x0 + lw + i * half + half, y0 - 12, bits(v, n), size=10, color=MUTED)
+    marks = 0
+    for j in rise:
+        for b in range(n - 1):
+            was, now = (vals[j - 1] >> b) & 1, (vals[j] >> b) & 1
+            trig = (was, now) == ((0, 1) if down else (1, 0))        # the edge of Q_b that clocks Q_(b+1)
+            flips = ((vals[j - 1] >> (b + 1)) & 1) != ((vals[j] >> (b + 1)) & 1)
+            assert trig == flips, (down, j, b)                          # a stage flips exactly when the one before it gives that edge
+            if trig:
+                x = x0 + lw + j * half
+                yb = y0 + (b + 1) * (h + gap) + h
+                s.add(f'<circle cx="{x}" cy="{yb - h / 2}" r="8" fill="none" stroke="{RED}" stroke-width="2"/>')
+                s.line([(x, yb - 3), (x, yb + gap - 5)], RED, 2)
+                s.add(f'<path d="M{x - 4},{yb + gap - 9} L{x},{yb + gap - 3} L{x + 4},{yb + gap - 9} Z" fill="{RED}" stroke="{RED}" stroke-width="1"/>')
+                marks += 1
+    yc = y0 + (n + 1) * (h + gap) - gap + 26
+    s.text(W / 2, yc, "Each line flips when the one above " + ("RISES" if down else "FALLS"), size=13, weight="bold", color=RED)
+    first = bits(vals[1], n)
+    s.text(W / 2, yc + 20, "first edge from " + bits(vals[0], n) + ": " + ("all three flip" if down else "only Q" + SUB[0] + " flips") + " → " + first, size=12, color=MUTED)
+    s.save(os.path.join(FIG, name + ".svg"))
+    return name
+
+
 def fig_ripple(name, n, kind, down, title="Ripple counter"):
     """Rising-edge flip-flops. Down: next clock = Q. Up: next clock = Q'."""
     step = 200

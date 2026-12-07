@@ -361,6 +361,8 @@ prac("dm-1", "Twist: product of maxterms (AND gate)", *decm("dm-1", "x'y + xyz")
 # ===================================================================== memory, ROM, transmission gates
 fig_memcells("mem-cells")
 fig_johnson("note-johnson-3", list("ABC"), None, title="3-bit Johnson counter")      # the ring alone, for the Notes as we go pop-up
+fig_ripple_cmp("note-ripple-cmp-up", False)                                           # up against down, side by side in the notes
+fig_ripple_cmp("note-ripple-cmp-down", True)
 MEM_STEPS = [
     ["Both are <b>RAM</b>: you can read and write, and both lose their data when the power goes off (volatile). The difference is <b>how one bit is stored</b>:" + img("mem-cells", "SRAM and DRAM cells"),
      "Start with what they have in common, then give the one difference. That is what “explain the difference” asks for."],
