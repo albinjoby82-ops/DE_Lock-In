@@ -212,10 +212,11 @@ part("Asynchronous logic")
 
 
 def asy(key, Y, z, tree):
-    draw_tree(key, tree, "Y", feedback="y")
+    assert T_ms(tree, ["A", "B", "y"]) == minterms(Y, ["A", "B", "y"]), key      # the drawn circuit is the stated Y
+    draw_async(key, tree, z)
     a, b, c, info = p_async(Y, z, ["A", "B"], key)
     ans = ("Unstable (oscillates) when AB = " + ", ".join(bits(info[0][i], 2) for i in info[2])) if info[2] else "No stability issue"
-    return (img(key, "circuit") + (f"<p>The output is {M('z = ' + z)}.</p>" if z else "") + "<p>(a) Transition table. (b) Flow table. (c) Is there a stability issue?</p>", a + b + c, ans)
+    return (img(key, "circuit") + f"<p>Two inputs A and B, one internal state y{' and one output z' if z else ''}.</p>" + "<p>(a) Transition table. (b) Flow table. (c) Is there a stability issue?</p>", a + b + c, ans)
 
 
 topic("y1", "Transition table, flow table, stability", "Lectures 23–24, slides 2–23 · 23/24 Q4", pri=3,

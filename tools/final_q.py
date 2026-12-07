@@ -290,7 +290,7 @@ def p_async(Y, z, inputs, key, tree=None):
     c0 = cols[i0]
     env = {inputs[i]: (c0 >> (ni - 1 - i)) & 1 for i in range(ni)}
     a = [
-        ["Name the two ends of the feedback wire: the gate output is <b>Y</b> (next state), the wire coming back in is <b>y</b> (present state). Read the circuit:" + DD("Y = " + Y) + (DD("z = " + z) if z else ""),
+        ["Name the two ends of the feedback wire: the gate output is <b>Y</b> (next state), the wire coming back in is <b>y</b> (present state). Read the circuit:" + DD("Y = " + Y) + (DD("z = " + z) + f"<p>({z_words(z)})</p>" if z else ""),
          "With the loop cut, the circuit is plain combinational logic with inputs " + ", ".join(inputs) + " and y."],
         [f"Make a map: rows y = 0, 1 and columns {''.join(inputs)} = " + ", ".join(bits(c, ni) for c in cols) + ". Fill each cell with Y:" + img(name, "transition table"),
          "Columns go in K-map (Gray) order so only one input changes between neighbours. Example cell y = 0, " + "".join(inputs) + f" = {bits(c0, ni)}: Y = {tab[0][i0][0]}."],

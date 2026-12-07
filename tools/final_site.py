@@ -129,7 +129,6 @@ def fig_pp_q4(name="pp-q4"):
 fig_pp_q4()
 assert T_ms(("OR", ("AND", "A", "B"), ("AND", "A", ("NOT", "y"))), ["A", "B", "y"]) == minterms("AB + Ay'", ["A", "B", "y"])
 pp4a, pp4b, pp4c, PP4 = p_async("AB + Ay'", "A + Y", ["A", "B"], "pp-q4")
-pp4a[0][0] += "<p>(z comes from the top OR gate: inputs A and Y.)</p>"
 pp4b.append(["Notice z = A + Y = A here.", "Y = A(B + y') can only be 1 when A is 1, so OR-ing it with A adds nothing. The output simply follows A."])
 
 
@@ -146,7 +145,7 @@ EX = {
     "pp-2a": xq("pp-2a", "Exam 23/24 · Q2(a) · 60%", "<p>Design a three-bit binary ripple count-down counter using D flip-flops. Show the logic diagram, draw the output waveforms and briefly explain how this circuit can be used as a frequency divider.</p>", pp2a, "D = Q' on each flip-flop, each stage clocked by the previous Q, outputs at f/2, f/4, f/8"),
     "pp-2b": xq("pp-2b", "Exam 23/24 · Q2(b) · 40%", f"<p>Briefly explain what causes static hazards in digital circuits. Implement without static-1 hazards, using a minimum number of gates:</p>{DD('F(A,B,C,D) = ' + PP2B)}", pp2b, M("F = " + pp2b_ans)),
     "pp-3": xq("pp-3", "Exam 23/24 · Q3 · 100%", "<p>Use JK flip-flops and external gates to design a 3-bit synchronous binary state machine with two modes of operation depending on its initial state.</p><p><b>Mode 1:</b> 011 → 001 → 010 → 000 → 100 → back to 011.<br><b>Mode 2:</b> 111 → 110 → 101 → back to 111.</p><p>No external control. Both modes must use ONE circuit block. Show the design procedure, state table, logic functions and logic diagram. Minimum flip-flops and external gates.</p>", pp3, EQ3(PP3R)),
-    "pp-4a": xq("pp-4a", "Exam 23/24 · Q4(a) · 40%", img("pp-q4", "Fig. 2") + "<p>Two inputs A and B, one internal state y, one output z (top OR gate: z = A + Y). Derive the transition table and show it on a Karnaugh map.</p>", pp4a, M("Y = AB + Ay'")),
+    "pp-4a": xq("pp-4a", "Exam 23/24 · Q4(a) · 40%", "<p>An asynchronous sequential circuit has two external inputs A and B, one internal state y and one external output z, described by the logic diagram shown in Fig. 2:</p>" + img("pp-q4", "Fig. 2") + "<p>Derive the transition table and show it on a Karnaugh map.</p>", pp4a, M("Y = AB + Ay'")),
     "pp-4b": xq("pp-4b", "Exam 23/24 · Q4(b) · 20%", img("pp-q4", "Fig. 2") + "<p>Obtain a flow table for the circuit.</p>", pp4a[:2] + pp4b, "a = y 0, b = y 1. See the table in the last step."),
     "pp-4c": xq("pp-4c", "Exam 23/24 · Q4(c) · 40%", img("pp-q4", "Fig. 2") + "<p>Check whether there is a stability issue. If so, explain where the instability can occur.</p>", pp4a[1:3] + pp4c, "Yes: it oscillates when AB = 10"),
 }

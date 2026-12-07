@@ -178,6 +178,160 @@ def draw_tree(name, t, out="F", feedback=None, title="Logic circuit"):
     return name
 
 
+BLUE = "#0b5cad"
+
+
+def z_tree(z):
+    """'A + y\'' -> ("OR", "A", ("NOT", "y")). The outputs used here are one gate at most."""
+    if not z:
+        return None
+    lit = lambda l: ("NOT", l[0]) if l.endswith("'") else l
+    terms = []
+    for t in z.split("+"):
+        ls = [lit(l) for l in re.findall(r"[A-Za-z]'?", t)]
+        terms.append(ls[0] if len(ls) == 1 else ("AND",) + tuple(ls))
+    t = terms[0] if len(terms) == 1 else ("OR",) + tuple(terms)
+    vs = sorted(set(re.findall(r"[A-Za-z]", z)))
+    for m in range(1 << len(vs)):        # the drawn gate must be the stated function
+        env = {v: (m >> i) & 1 for i, v in enumerate(vs)}
+        assert T_ev(t, env) == ev(z, env), z
+    return t
+
+
+def z_words(z):
+    """One line that says where z comes from in the figure."""
+    t = z_tree(z)
+    nm = lambda n: n if isinstance(n, str) else "NOT " + n[1]
+    if isinstance(t, str):
+        return f"z is wired straight from {t}."
+    if t[0] == "NOT":
+        return f"z is {t[1]} through a NOT gate."
+    return f"z comes from the top {t[0]} gate: inputs " + " and ".join(nm(c) for c in t[1:]) + "."
+
+
+def draw_async(name, ytree, z=None, inputs=("A", "B"), title="Logic circuit"):
+    """An asynchronous circuit drawn the way the exam paper draws it: every input is one wire with
+    branches (a dot where it branches), Y really is wired back in as y, and the z gate is in the figure."""
+    zt = z_tree(z)
+
+    def depth(n):
+        return 0 if isinstance(n, str) else 1 + max(depth(c) for c in n[1:])
+
+    names = []
+
+    def collect(n):
+        if isinstance(n, str):
+            names.append(n)
+        else:
+            for c in n[1:]:
+                collect(c)
+
+    collect(ytree)
+    assert "y" in names and all(n in tuple(inputs) + ("y",) for n in names), names
+    if zt is not None and not isinstance(zt, str) and zt[0] != "NOT":
+        assert zt[0] in ("AND", "OR") and all(isinstance(c, str) or (c[0] == "NOT" and isinstance(c[1], str)) for c in zt[1:]), zt
+    top = 132 if zt is not None else 40
+    rows = [top + 46 * i for i in range(len(names))]
+    yb = rows[-1] + 58
+    XT = {v: 96 + 20 * i for i, v in enumerate(list(inputs) + ["y"])}
+    XL, X0, DX = 170, 190, 112
+    col = lambda v: BLUE if v == "y" else INK
+    taps = {v: [] for v in XT}        # every height at which a wire leaves the trunk of v
+    first = {}                        # the row where the label of an input sits
+    todo = []                         # drawing is done at the end, when the size is known
+
+    li = [0]
+
+    def draw(s, n):
+        if isinstance(n, str):
+            y = rows[li[0]]
+            li[0] += 1
+            taps[n].append(y)
+            first.setdefault(n, y)
+            s.line([(XT[n], y), (XL, y)], col(n))
+            return (XL, y), col(n)
+        op = n[0]
+        outs = [draw(s, c) for c in n[1:]]
+        y = sum(p[1] for p, _ in outs) / len(outs)
+        x = X0 + (depth(n) - 1) * DX + 30
+        g = Gate(s, "NOT", x, y - 13, 1, h=26) if op == "NOT" else Gate(s, op, x, y - max(50, 22 * len(outs) + 10) / 2, len(outs))
+        for k, ((p, c), q) in enumerate(zip(outs, g.ins)):
+            mid = q[0] - 14 - 9 * (abs(k - (len(outs) - 1) / 2))
+            wire(s, p, q, midx=max(mid, p[0] + 6), color=c)
+        return g.out, INK
+
+    # size first: the Y gate is the right-most gate of the tree
+    D = depth(ytree)
+    xo = X0 + (D - 1) * DX + 30 + 56 + (9 if ytree[0] in ("NAND", "NOR", "XNOR", "NOT") else 0)
+    xj = xo + 44
+    zin = []
+    if zt is not None:
+        zin = [zt] if (isinstance(zt, str) or zt[0] == "NOT") else list(zt[1:])
+        zin = [(c, False) if isinstance(c, str) else (c[1], True) for c in zin]
+        assert all(isinstance(v, str) and (v == "Y" or v in XT) for v, _ in zin), zt
+        zin.sort(key=lambda t: 10 ** 6 if t[0] == "Y" else XT[t[0]])     # left-most wire on top, Y at the bottom
+    anyneg = any(ng for _, ng in zin)
+    xz = xj + (104 if anyneg else 50)
+    W = (xz + 150) if zt is not None else (xj + 80)
+    s = Svg(W, yb + 38, title)
+    (o, _c) = draw(s, ytree)
+    assert abs(o[0] - xo) < 1, (o, xo)
+    s.line([o, (xj, o[1])])
+    s.dot(xj, o[1])
+    if zt is None:
+        s.line([(xj, o[1]), (xj + 30, o[1])])
+        s.text(xj + 36, o[1] + 5, "Y", size=16, anchor="start", weight="bold")
+    else:
+        s.text((o[0] + xj) / 2, o[1] - 10, "Y", size=16, anchor="middle", weight="bold")
+        zc = 56
+        if isinstance(zt, str) or zt[0] == "NOT":
+            pins, zo = [(xz + 56, zc)], (xz + 56, zc)
+        else:
+            g = Gate(s, zt[0], xz, zc - (64 if anyneg else 50) / 2, len(zin), h=64 if anyneg else 50)
+            pins, zo = g.ins, g.out
+        for (v, ng), q in zip(zin, pins):
+            t = q
+            if ng:
+                nx = (xz if len(pins) == 1 and q[0] == xz + 56 else xz - 62)
+                ng_ = Gate(s, "NOT", nx, q[1] - 12, 1, h=24)
+                if q[0] > ng_.out[0]:
+                    s.line([ng_.out, q])
+                else:
+                    zo = ng_.out
+                t = ng_.ins[0]
+            if v == "Y":
+                s.line([(xj, o[1]), (xj, t[1]), t])
+            else:
+                taps[v].append(t[1])
+                first.setdefault(v, t[1])
+                s.line([(XT[v], t[1]), t], col(v))
+        s.line([zo, (zo[0] + 30, zo[1])])
+        s.text(zo[0] + 36, zo[1] + 5, "z", size=16, anchor="start", weight="bold")
+    # the input wires: label on the left, one trunk, a dot wherever a branch leaves it
+    for v in inputs:
+        ys = taps[v]
+        if not ys:
+            continue
+        r0 = first[v]
+        s.text(44, r0 + 5, uni(v), size=16, anchor="end", weight="bold")
+        s.line([(50, r0), (XT[v], r0)])
+        if len(ys) > 1:
+            s.line([(XT[v], min(ys)), (XT[v], max(ys))])
+            for y in ys:
+                if y == r0 or min(ys) < y < max(ys):
+                    s.dot(XT[v], y)
+    # the feedback wire: from the Y node, round the bottom, back in as y
+    ys = taps["y"]
+    s.line([(xj, o[1]), (xj, yb), (XT["y"], yb), (XT["y"], min(ys))], BLUE)
+    for y in ys:
+        if y > min(ys):
+            s.dot(XT["y"], y, color=BLUE)
+    s.text(XT["y"] - 8, rows[-1] + 36, "y", size=16, anchor="end", color=BLUE, weight="bold")
+    s.text(XT["y"], yb + 22, "Feedback wire: Y comes back in as y", size=13, anchor="start", color=BLUE)
+    s.save(os.path.join(FIG, name + ".svg"))
+    return name
+
+
 # ------------------------------------------------------------ K-map figures
 def fig_kmap(name, names, ones, dc=(), cover=(), title=None, zeros_cover=False):
     nv = len(names)

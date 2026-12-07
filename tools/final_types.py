@@ -494,7 +494,7 @@ real("pp-1w", "Exam 23/24 · Q1 · circuit → function → K-map → Σm, ΠM �
 PP4 = [("a", "Derive the transition table and show it on a Karnaugh map.", "40%", 12), ("b", "Obtain a flow table for the circuit.", "20%", 6),
        ("c", "Check whether there is a stability issue. If so, explain where the instability can occur.", "40%", 12)]
 real("pp-4w", "Exam 23/24 · Q4 · asynchronous circuit: transition table, flow table, stability · 100%",
-     "<p>An asynchronous sequential circuit is shown in Fig. 2. It has two inputs A and B, one internal state y and one output z (the top OR gate: z = A + Y).</p>" + img("pp-q4", "Fig. 2") + parts_table(PP4)
+     "<p>An asynchronous sequential circuit has two external inputs A and B, one internal state y and one external output z, described by the logic diagram shown in Fig. 2:</p>" + img("pp-q4", "Fig. 2") + parts_table(PP4)
      + "<p><i>One question of four: aim for 30 minutes. Do all three parts on paper before you reveal anything.</i></p>",
      part_steps(PP4, [site.pp4a, site.pp4b, site.pp4c]), "(a) " + EX["pp-4a"]["a"] + "<br>(b) " + EX["pp-4b"]["a"] + "<br>(c) " + EX["pp-4c"]["a"])
 QS["h2-3"]["ref"] = "Mealy detector, 1001, JK flip-flops (the slides' own example)"

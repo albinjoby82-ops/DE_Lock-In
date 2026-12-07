@@ -51,7 +51,8 @@ def mock(mid, title, tree, twolevel, rip, haz, hazexp, cycles, Y, z, ytree, f0):
     h, hans = p_hazard(haz, ABCD, mid + "-q2b", expanded=hazexp)
     h = [["Cause: one input reaches the output by two paths with different delays. When it changes, one product term switches off before the next switches on, and the output glitches.", "It shows on the K-map as two neighbouring 1s that sit in different groups."]] + h
     cs, R = p_counter(cycles, ABC, mid + "-q3", twomode=len(cycles) > 1)
-    draw_tree(mid + "-q4", ytree, "Y", feedback="y", title="Fig. 2")
+    assert T_ms(ytree, ["A", "B", "y"]) == minterms(Y, ["A", "B", "y"]), mid
+    draw_async(mid + "-q4", ytree, z, title="Fig. 2")
     qa, qb, qc, info = p_async(Y, z, ["A", "B"], mid + "-q4")
     md = "".join(f"<br><b>Mode {i+1}:</b> " + " → ".join(bits(x, 3) for x in cyc) + f" → back to {bits(cyc[0], 3)}." for i, cyc in enumerate(cycles))
     f1, f4 = img(mid + "-q1", "Fig. 1"), img(mid + "-q4", "Fig. 2")
@@ -67,7 +68,7 @@ def mock(mid, title, tree, twolevel, rip, haz, hazexp, cycles, Y, z, ytree, f0):
     qt(3, "Synchronous state machine · 25% · 30 minutes")
     q(mid + "-3", "Q3 · 100%", f"<p>Use JK flip-flops and external gates to design a 3-bit synchronous state machine{' with two modes depending on its initial state' if len(cycles) > 1 else ''}.{md}</p><p>One circuit block. Show the state table, logic functions and logic diagram.</p>", cs, EQ3(R))
     qt(4, "Asynchronous circuit · 25% · 30 minutes")
-    q(mid + "-4a", "Q4(a) · 40%", f4 + f"<p>Asynchronous circuit, inputs A and B, internal state y, output {M('z = ' + z)}. Derive the transition table and show it on a Karnaugh map.</p>", qa, M("Y = " + Y))
+    q(mid + "-4a", "Q4(a) · 40%", "<p>An asynchronous sequential circuit has two external inputs A and B, one internal state y and one external output z, described by the logic diagram in Fig. 2:</p>" + f4 + "<p>Derive the transition table and show it on a Karnaugh map.</p>", qa, M("Y = " + Y))
     q(mid + "-4b", "Q4(b) · 20%", f4 + "<p>Obtain a flow table for the circuit.</p>", qa[:2] + qb, "See the table in the last step.")
     q(mid + "-4c", "Q4(c) · 40%", f4 + "<p>Check whether there is a stability issue. If so, explain where.</p>", qa[1:3] + qc, ("Oscillates when AB = " + ", ".join(bits(info[0][i], 2) for i in info[2])) if info[2] else "No stability issue")
 
