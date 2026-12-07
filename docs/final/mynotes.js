@@ -108,5 +108,33 @@ window.MYNOTES = [
     'Down (6 to 1): $$Y_2 = C\' \\qquad Y_1 = BC + A\'C\' \\qquad Y_0 = AB\' + AC + B\'C$$',
     '<mark><b>Down shortcut:</b> if each up and down pair adds to 7 (1 ↔ 6, 2 ↔ 5 …), the down Y bits are the up bits flipped.</mark> So on each K-map, <b>swap the 1s and 0s and keep the x\'s</b>, then group again.',
     '<mark class="red"><b>Mistakes I made:</b></mark> only the <b>unused</b> codes are x (011 is a real state, count 2, not an x) · I copied the up maps for a down question, so check one row of your table against each map.'
+  ]},
+  {topic: 'Static hazards (hazard-free SOP and POS)', items: [
+    '<b>Static-1 hazard:</b> the output should stay at <b>1</b>, but it dips to 0 for a moment. <b>Static-0 hazard:</b> the output should stay at <b>0</b>, but it pulses to 1 for a moment.',
+    '<mark class="red"><b>Cause (memorise):</b> the same input reaches the output by two paths with different delays (for example one goes through an inverter). When that input changes, one product term turns off slightly before another turns on, and the output glitches for a moment.</mark>',
+    '<mark><b>Method for every one of these questions: draw the K-map, then find the answer on it.</b></mark>',
+    '<b>Fill the K-map from the expression</b> (AB down the side, CD across, both 00, 01, 11, 10). A term = the cells where <b>all its letters overlap</b>:'
+    + '<table class="tt small"><thead><tr><th>Letter</th><th>Zone</th><th>Letter</th><th>Zone</th></tr></thead><tbody>'
+    + '<tr><td>A</td><td>bottom 2 rows</td><td>A\'</td><td>top 2 rows</td></tr>'
+    + '<tr><td>B</td><td>middle 2 rows</td><td>B\'</td><td>top + bottom rows</td></tr>'
+    + '<tr><td>C</td><td>right 2 columns</td><td>C\'</td><td>left 2 columns</td></tr>'
+    + '<tr><td>D</td><td>middle 2 columns</td><td>D\'</td><td>outer 2 columns</td></tr></tbody></table>'
+    + '$$\\text{cells} = 2^{\\,4 - \\text{letters}}$$ 3 letters → 2 cells · 2 letters → 4 cells.',
+    '<b>Hazard-free, 3 steps:</b> 1. group as normal → minimal answer · 2. find <b>neighbouring cells in different groups</b> (edges wrap round) · 3. add a <b>bridge</b> group over each such pair, as big as possible.',
+    '<mark class="red"><b>How POS is different from SOP</b></mark>'
+    + '<table class="tt small"><thead><tr><th></th><th>SOP</th><th>POS</th></tr></thead><tbody>'
+    + '<tr><td>Group the</td><td><b>1s</b></td><td><b>0s</b></td></tr>'
+    + '<tr><td>Letter fixed at 0</td><td>A\'</td><td><b>A</b> (flipped)</td></tr>'
+    + '<tr><td>Letter fixed at 1</td><td>A</td><td><b>A\'</b> (flipped)</td></tr>'
+    + '<tr><td>Each group gives</td><td>a product: $AC\'$</td><td>a bracket with +: $(A\' + C\')$</td></tr>'
+    + '<tr><td>Groups joined by</td><td>+</td><td>× (brackets multiplied)</td></tr>'
+    + '<tr><td>Hazard it fixes</td><td>static-1</td><td>static-0</td></tr>'
+    + '<tr><td>Bridge is</td><td>an extra product term</td><td>an extra bracket</td></tr></tbody></table>',
+    'Example (18/19 Q2(b)): $$F = AC\'D\' + ABC\' + C\'D + A\'CD = \\Sigma m(1, 3, 5, 7, 8, 9, 12, 13)$$'
+    + '<table class="tt small"><thead><tr><th></th><th>Minimal</th><th>Hazard pairs</th><th>Bridge</th></tr></thead><tbody>'
+    + '<tr><td>SOP</td><td>$A\'D + AC\'$</td><td>1–9, 5–13</td><td>$C\'D$</td></tr>'
+    + '<tr><td>POS</td><td>$(A + D)(A\' + C\')$</td><td>2–10, 6–14</td><td>$(C\' + D)$</td></tr></tbody></table>'
+    + '$$F = A\'D + AC\' + C\'D \\qquad F = (A + D)(A\' + C\')(C\' + D)$$',
+    '<b>Exam "why" line:</b> the bridge term is redundant in Boolean algebra, but it stays at 1 (or 0) during the change, so it holds the output steady.'
   ]}
 ];
