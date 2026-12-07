@@ -131,9 +131,17 @@ window.MYNOTES = [
     + '<img src="fig/note-johnson-3.svg" alt="3-bit Johnson counter: three D flip-flops A, B, C, one shared clock, C prime fed back to the D of A" style="width:100%;height:auto;display:block;margin:6px 0">'
     + 'One <b>shared CLK</b> to every flip-flop (it is synchronous, not a ripple counter).',
     '<mark class="red"><b>Pattern rule:</b> shift right, and the new left bit = NOT the old right bit.</mark> Fills with 1s from the left, then empties.'
-    + '<table class="tt small"><thead><tr><th>Flip-flops</th><th>Sequence (ABC…)</th><th>States</th></tr></thead><tbody>'
-    + '<tr><td>3</td><td>000, 100, 110, 111, 011, 001</td><td>6</td></tr>'
-    + '<tr><td>4</td><td>0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001</td><td>8</td></tr></tbody></table>',
+    + '<table class="tt small red rbox"><thead><tr><th>3 flip-flops (ABC)</th><th>4 flip-flops (ABCD)</th></tr></thead><tbody>'
+    + '<tr><td>000</td><td>0000</td></tr>'
+    + '<tr><td>100</td><td>1000</td></tr>'
+    + '<tr><td>110</td><td>1100</td></tr>'
+    + '<tr><td>111</td><td>1110</td></tr>'
+    + '<tr><td>011</td><td>1111</td></tr>'
+    + '<tr><td>001</td><td>0111</td></tr>'
+    + '<tr><td>↻ 000</td><td>0011</td></tr>'
+    + '<tr><td></td><td>0001</td></tr>'
+    + '<tr><td></td><td>↻ 0000</td></tr>'
+    + '<tr><td><b>6 states</b></td><td><b>8 states</b></td></tr></tbody></table>',
     '$k$ flip-flops → $2k$ states. The rest are unused → <b>x</b> (don\'t care): $$\\text{unused} = 2^k - 2k$$ 3-bit: 8 − 6 = 2 unused (<b>010</b> and <b>101</b>).',
     '<b>"+ gates" method, 5 steps:</b> 1. write the ABC column (the Johnson pattern, from memory, never from the question) · 2. next to each row write the count you want, in binary → the Y column · 3. unused ABC codes → x · 4. K-map each Y, putting each 1 at its <b>ABC cell</b> · 5. draw the gates.',
     'Example: mod-6, 3-bit Johnson. Up = 1 to 6, down = 6 to 1.'
