@@ -1302,4 +1302,72 @@ DEMOS.cmos=function(d){
     {t:'NOR: find the only input that gives Y = 1.',ok:function(){return s.kind==='NOR'&&s.a===0&&s.b===0}}
   ]);
 };
+/* ================================================================ XOR from two transmission gates: A chooses B or B' */
+DEMOS.tgxor=function(d){
+  var s=d.state({a:0,b:0,seen:{}});
+  d.title('XOR from two transmission gates');
+  function mark(){s.seen[''+s.a+s.b]=1}
+  d.bit('a','A',{after:mark});d.bit('b','B',{after:mark});
+  d.hint('A picks the gate. B is what gets passed.');
+  d.draw=function(){
+    mark();
+    var g=d.G(560,300,'XOR from two transmission gates'),c1=s.a===0,c2=s.a===1,nb=1-s.b,y=s.a^s.b,X=250,W=110,H=62,y1=60,y2=190;
+    function tg(yy,name,closed,inLab,inVal,pass){
+      g.rect(X,yy,W,H,{cls:'box'+(closed?' cur':'')});
+      g.text(X+W/2,yy+26,name,{cls:'t b'});
+      g.text(X+W/2,yy+46,closed?'CLOSED':'open',{cls:'t s'+(closed?' c b':' m'),size:13});
+      g.line([[150,yy+H/2],[X,yy+H/2]],inVal);
+      g.text(142,yy+H/2+6,inLab+' = '+inVal,{a:'end',cls:'t s'+(inVal?' c':'')});
+      g.line([[X+W,yy+H/2],[430,yy+H/2]],closed?inVal:null,closed?{}:{dash:1});
+      g.text(X+W+8,yy+H/2-8,closed?'passes '+pass:'blocked',{a:'start',cls:'it',size:13});
+    }
+    tg(y1,'TG1',c1,'B',s.b,'B');
+    tg(y2,'TG2',c2,"B'",nb,"B'");
+    g.text(X+W/2,y1-10,'closed when A = 0',{cls:'t s m',size:13});
+    g.text(X+W/2,y2+H+18,'closed when A = 1',{cls:'t s m',size:13});
+    g.line([[430,y1+H/2],[430,y2+H/2]],y);g.dot(430,156,y);g.line([[430,156],[470,156]],y);
+    g.val(506,156,y,{w:64,h:36,txt:'Y = '+y});
+    return g;
+  };
+  d.say=function(){var y=s.a^s.b;
+    return 'A = '+s.a+' → '+(s.a?"TG2 is closed, so Y = B' = ":'TG1 is closed, so Y = B = ')+'<b>'+y+'</b>. The other gate is open, so the two outputs never fight.'};
+  d.goals([
+    {t:'Try all four input pairs. Only one gate is ever closed.',ok:function(){return s.seen['00']&&s.seen['01']&&s.seen['10']&&s.seen['11']}},
+    {t:'Set A = 1. Y is now the opposite of B.',ok:function(){return s.a===1}},
+    {t:'Find an input with Y = 1. The inputs are different: that is XOR.',ok:function(){return (s.a^s.b)===1}}
+  ]);
+};
+
+/* ================================================================ static against dynamic: the latch stays, the capacitor drains */
+DEMOS.dram=function(d){
+  var s=d.state({bit:1,q:4,t:0,lost:0,kept:0,ref:0});
+  d.title('Static stays. Dynamic drains.');
+  d.btn('Time passes',function(){s.t++;if(s.bit===1&&s.q>0){s.q--;if(s.q===0)s.lost=1;else if(s.ref)s.kept++}});
+  d.btn('Refresh',function(){if(s.bit===1&&s.q>0){s.q=4;s.ref=1}},'');
+  d.btn('Write a 1 again',function(){s.bit=1;s.q=4;s.t=0;s.ref=0;s.kept=0},'');
+  d.hint('Nothing moves until you press a button.');
+  d.draw=function(){
+    var g=d.G(560,250,'A static cell and a dynamic cell'),i,ok=s.q>0;
+    g.text(140,26,'Static cell (SRAM)',{cls:'t b'});
+    g.rect(80,56,120,84,{cls:'box cur'});g.text(140,88,'latch',{cls:'t b'});g.text(140,108,'6 transistors',{cls:'t s m',size:13});
+    g.val(140,170,1,{w:92,h:34,txt:'holds 1'});
+    g.text(140,214,'no refresh needed',{cls:'it',size:13});
+    g.text(410,26,'Dynamic cell (DRAM)',{cls:'t b'});
+    for(i=0;i<4;i++)g.rect(370,116-i*22,80,20,{cls:'box'+(i<s.q?' fillc':' dashb')});
+    g.text(410,160,'charge on the capacitor',{cls:'t s m',size:13});
+    g.text(464,90,s.q*25+'%',{a:'start',cls:'t b'+(ok?' c':'')});
+    g.val(410,190,ok?1:0,{w:150,h:34,txt:ok?'reads 1':'reads 0: data lost'});
+    g.text(410,232,'1 transistor + 1 capacitor',{cls:'it',size:13});
+    g.line([[280,40],[280,236]],null,{dash:1});
+    return g;
+  };
+  d.say=function(){
+    if(s.q===0)return 'The charge has <b>leaked away</b>. The DRAM cell now reads 0, but the latch still holds its 1. That is why DRAM must be <b>refreshed</b>.';
+    if(s.q===4)return 'Both cells hold a 1. Press <b>Time passes</b> and watch the capacitor.';
+    return 'The latch still holds 1. The capacitor is down to <b>'+s.q*25+'%</b>. Press <b>Refresh</b> before it is gone.'};
+  d.goals([
+    {t:'Let time pass until the DRAM bit is lost.',ok:function(){return s.lost}},
+    {t:'Write a 1 again, then keep it alive: refresh, and let time pass 3 more times.',ok:function(){return s.kept>=3&&s.q>0}}
+  ]);
+};
 })();

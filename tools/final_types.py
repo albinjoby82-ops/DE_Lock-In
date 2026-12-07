@@ -391,6 +391,38 @@ prac("xr-1", "Like 19/20 Q4(b) · functions on an 8 × 4 ROM", *romq("xr-1", [("
 prac("xr-2", "Like 19/20 Q4(b) · another ROM", *romq("xr-2", [("A", "P", [0, 5]), ("B", "S", [1, 2, 4, 7]), ("C", "P", [3, 4, 6, 7]), ("D", "S", [3, 5, 6, 7])], [1, 5]))
 prac("xr-3", "Like 19/20 Q4(b) · a full adder and two more functions on a ROM", *romq("xr-3", [("A", "S", [1, 2, 4, 7]), ("B", "S", [3, 5, 6, 7]), ("C", "P", [0, 2, 4]), ("D", "P", [1, 3, 5, 7])], [5, 7]))
 
+
+
+def lutq(key, f, ftxt, ask):
+    """A ROM used as a look-up table for y = f(x), x a 3-bit number. Lecture 22 slide 5 does y = x² + 1."""
+    ys = [f(x) for x in range(8)]
+    nb = max(ys).bit_length()
+    assert (1 << (nb - 1)) <= max(ys) < (1 << nb)
+    outs = {f"B{nb - 1 - i}": [x for x in range(8) if (ys[x] >> (nb - 1 - i)) & 1] for i in range(nb)}
+    word = lambda x: format(ys[x], f"0{nb}b")
+    for x in range(8):   # the stored word, read as a binary number, is f(x)
+        assert int("".join(str(int(x in outs[k])) for k in outs), 2) == ys[x] == int(word(x), 2)
+    fig_rom(key + "-rom", ["A₂", "A₁", "A₀"], {uni(k): v for k, v in outs.items()}, title=f"8 × {nb} ROM as a look-up table")
+    rows = [[x, " ".join(format(x, "03b")), ys[x], "<b>" + " ".join(word(x)) + "</b>"] for x in range(8)]
+    k0 = f"B0"
+    prompt = (f"<p>A ROM is to be used as a <b>look-up table</b> for the function</p>" + DD(ftxt) + "<p>where x is a 3-bit binary number (A₂A₁A₀).</p>"
+              f"<p>(a) What size of ROM is needed? (b) Give the ROM truth table. (c) What is stored at address {ask}?</p>" + MK("60%", 12))
+    steps = [
+        [f"<b>Size.</b> x has 3 bits → 2³ = <b>8 words</b>. The biggest answer is x = 7 → y = {ys[7]}, which needs <b>{nb} bits</b> (2{sup(nb - 1)} = {1 << (nb - 1)} ≤ {ys[7]} &lt; {1 << nb} = 2{sup(nb)}). So it is an <b>8 × {nb} ROM</b>: 3 address inputs, {nb} outputs. Inside: a 3-to-8 decoder and {nb} OR gates.",
+         "Same pattern as the name of any ROM: words × bits. Words come from the input bits, bits from the biggest output."],
+        ["<b>Table.</b> For each x, work out y, then write y in binary. That binary number is the word stored at address x:" + table(["Address (x)", "A₂ A₁ A₀", "y", f"Word ({' '.join(uni(k) for k in outs)})"], rows),
+         "No multiplier and no adder: the ROM just stores every answer. That is what a look-up table is."],
+        [f"<b>Each column is one function of the address</b>, exactly like the exam question. For example {M(k0 + ' = ' + sigma(outs[k0]))}. Program it with an × at every 1:" + img(key + "-rom", "ROM look-up table"),
+         "This is the same drawing as functions on a ROM. The only new step was working out the table yourself."],
+        [f"<b>Contents at address {ask}</b> ({format(ask, '03b')}): <b>{word(ask)}</b>, which is {ys[ask]}.", "Read row " + str(ask) + " of the table."],
+    ]
+    return prompt, steps, f"8 × {nb} ROM · address {ask} holds {word(ask)} (= {ys[ask]})"
+
+
+sup = lambda n: "".join("⁰¹²³⁴⁵⁶⁷⁸⁹"[int(c)] for c in str(n))
+prac("lut-1", "Twist: ROM as a look-up table (Lecture 22's own example)", *lutq("lut-1", lambda x: x * x + 1, "y = x^2 + 1", 5), sim=lutq("lut-2", lambda x: 3 * x + 2, "y = 3x + 2", 6))
+assert P["lut-1"]["a"] == "8 × 6 ROM · address 5 holds 011010 (= 26)"      # the slide's own row: x = 5 → 26 → 011010
+
 fig_tg("tg")
 
 
@@ -664,10 +696,79 @@ deep("b4asy", "Asynchronous circuit: transition table, flow table, stability", "
      [("pp-4w", ["t9-1", "t9-5", "t9-7"]), ("e18-5a", ["e18-5a~", "xa-1", "xa-2"])])
 
 block("Block 5 · Memory and transistors")
+# ---- Block 5 notes, written to be read cold: one idea, one pattern, one model answer each
+DEMO = lambda name: f'<div class="demo-slot" data-demo="{name}"></div>'
+LEAD = lambda t: f'<p class="dlead">{t}</p>'
+START_ROM = (
+    LEAD("A ROM is a <b>truth table stored in a chip</b>. The inputs are the <b>address</b>: which row. The outputs are the <b>word</b>: what is stored in that row.")
+    + DEMO("rom")
+    + "<p><b>Pattern 1 · read the name.</b> “8 × 4” means <b>words × bits</b>.</p>"
+    + table(["ROM", "Words", "Address inputs", "Outputs"], [
+        ["<b>8 × 4</b> (the exam's)", "8", "3, because 2³ = 8", "4 → room for 4 functions"],
+        ["32 × 8 (the slides')", "32", "5, because 2⁵ = 32", "8"],
+        ["4 × 3 (the demo above)", "4", "2", "3"]])
+    + "<p><b>Pattern 2 · the method is the same 4 moves every time.</b></p>"
+    + "<ol><li><b>Lists of 1s.</b> Σm: those rows are 1. ΠM: those rows are 0, so the 1s are <b>all the other rows</b>.</li>"
+      "<li><b>Table.</b> One row per address (0 to 7), one column per function. Fill in the 1s, one column at a time.</li>"
+      "<li><b>Contents.</b> The word at address n = <b>row n read across</b> (A B C D).</li>"
+      "<li><b>Draw.</b> A 3-to-8 decoder, one OR gate per function, and an × at every 1.</li></ol>"
+    + "<p><b>See it once, small.</b> A 4 × 2 ROM with " + M("F = \\Sigma m(1, 2)") + " and " + M("G = \\Pi M(0)") + ":</p>"
+    + table(["Address", "x y", "F", "G", "Word stored"], [
+        ["0", "0 0", "0", "0", "00"], ["1", "0 1", "<b>1</b>", "<b>1</b>", "11"], ["2", "1 0", "<b>1</b>", "<b>1</b>", "11"], ["3", "1 1", "0", "<b>1</b>", "<b>01</b>"]])
+    + "<p>G = ΠM(0) says row 0 is its only 0, so rows 1, 2 and 3 are 1. Contents at address 3 = <b>01</b>.</p>"
+    + "<p><b>The sentence that gets the “explain” marks:</b> a ROM is a decoder, which makes every minterm, plus one OR gate per output. A connected cross point (×) stores a 1. No connection stores a 0.</p>")
+START_MEM = (
+    LEAD("Both store one bit per cell. <b>Static = it stays.</b> <b>Dynamic = it drains.</b>")
+    + DEMO("dram")
+    + img("mem-cells", "SRAM and DRAM cells")
+    + table(["", "Static (SRAM)", "Dynamic (DRAM)"], [
+        ["One bit is", "the state of a <b>latch</b>", "<b>charge on a capacitor</b>"],
+        ["Cell", "6 transistors", "1 transistor + 1 capacitor"],
+        ["Size", "bigger", "about ¼ of the area → higher density"],
+        ["Refresh", "<b>not needed</b>", "<b>needed</b>: the charge leaks away"],
+        ["Power off", "data lost", "data lost"]])
+    + "<p><b>Model answer: learn these 4 sentences, then draw the two cells and the table.</b></p>"
+    + "<ol><li>Static memory (SRAM) stores each bit in a <b>latch</b> made of <b>six transistors</b>. It holds the bit for as long as the power is on.</li>"
+      "<li>Dynamic memory (DRAM) stores each bit as <b>charge on a capacitor</b>, with <b>one MOS transistor</b> as the switch.</li>"
+      "<li>The transistor is not a perfect switch, so the charge <b>leaks away</b>. Every cell must be <b>refreshed</b> (topped up) again and again. Static memory needs no refresh.</li>"
+      "<li>A DRAM cell takes about a <b>quarter of the area</b>, so DRAM gives higher density. Both are <b>volatile</b>: the data is lost when the power goes off.</li></ol>")
+QUICK_MEM = (
+    "<p>If the question grows extra small parts, each of these is a one-line answer from Lectures 21 and 22.</p>"
+    + table(["If they ask", "Write"], [
+        ["RAM against ROM", "RAM: read <b>and</b> write, volatile. ROM: read only, non-volatile, no data input."],
+        ["Volatile?", "Loses its data when the power is off: SRAM and DRAM. Non-volatile: ROM, flash, magnetic disk."],
+        ["Size of a memory", "words × bits. 1024 × 16 = 1024 words of 16 bits → <b>10 address lines</b> (2¹⁰ = 1024)."],
+        ["What is inside a ROM", "k address inputs → a k-to-2ᵏ decoder → one OR gate per output. 32 × 8: a 5 × 32 decoder and 8 OR gates."],
+        ["Types of ROM", "Mask: at the factory · PROM: once, by blowing fuses · EPROM: erased with ultraviolet light · EEPROM: erased electrically · Flash: like EEPROM, in-circuit."],
+        ["PROM, PAL, PLA", "PROM: fixed AND (the decoder), programmable OR · PAL: programmable AND, fixed OR · PLA: both programmable."],
+        ["Look-up table", "The ROM stores every answer, e.g. y = x² + 1: address = x, word = y in binary. No adder or multiplier."]]))
+START_TG = (
+    LEAD("A transmission gate is a <b>switch</b>. Closed: X is joined to Y. Open: it is not.")
+    + img("tg", "transmission gate")
+    + table(["N", "P", "The switch is"], [["1", "0", "<b>closed</b>: both transistors conduct"], ["0", "1", "<b>open</b>: both transistors are off"]])
+    + "<p><b>Pattern:</b> N and P are always opposites. So one control signal and its inverse run the gate.</p>"
+    + LEAD("XOR in one idea: <b>A chooses what reaches Y.</b> A = 0 → Y = B. A = 1 → Y = B'.")
+    + DEMO("tgxor")
+    + table(["A", "Closed gate", "Y", "So with B = 0, 1"], [["0", "TG1, which passes B", "B", "0, 1"], ["1", "TG2, which passes B'", "B'", "1, 0"]])
+    + "<p>Read the last column: Y = 0, 1, 1, 0. That is the XOR truth table.</p>"
+    + "<p><b>Draw it in 4 strokes:</b></p>"
+    + "<ol><li>Two boxes, TG1 above TG2. Join both outputs: that is Y.</li>"
+      "<li>TG1's input is B. TG2's input is B'.</li>"
+      "<li>Controls: A and A', wired <b>opposite ways</b> on the two gates, so TG1 is closed when A = 0 and TG2 when A = 1.</li>"
+      "<li>Two inverters make A' and B'.</li></ol>"
+    + img("tg-xor", "XOR from two transmission gates")
+    + "<p><b>Count:</b> 2 transmission gates × 2 transistors + 2 inverters × 2 transistors = <b>8 transistors</b>.</p>"
+    + "<p><b>Model answer for “explain the concept”:</b> a transmission gate is an NMOS and a PMOS transistor in parallel between X and Y, with control inputs N and P. "
+      "When N is high and P is low, both transistors conduct and there is a closed path between X and Y. When N is low and P is high, both are off and there is an open circuit. "
+      "It is a switch, and it lets circuits such as XOR be built economically.</p>")
+
+MINS["b5mem"] = 40
 deep("b5mem", "Functions on a ROM, and static against dynamic memory", "19/20 Q4(a), (b) · 18/19 Q5(b)", 2,
-     notes(("The pattern: functions on a ROM", ROM_PAT), ("SRAM, DRAM, ROM and flash (Lecture 21)", L("m2"))),
-     [("e19-4b", ["xr-1", "xr-2", "xr-3"]), ("e18-5b", ["rom-2", "rom-1"])])
-deep("b5tg", "Transmission gate and XOR", "One paper: 19/20 Q5(c)", 1, notes(("Transistor logic: NMOS, CMOS, transmission gate (Lecture 25)", L("m4"))),
+     notes(("Start here · ROM from scratch (5 min)", START_ROM), ("Start here · static against dynamic (3 min)", START_MEM),
+           ("Quick-fire facts, in case they add small parts", QUICK_MEM), ("Full notes: SRAM, DRAM, ROM and flash (Lecture 21)", L("m2"))),
+     [("e19-4b", ["xr-1", "xr-2", "xr-3"]), ("e18-5b", ["rom-2", "rom-1"]), ("lut-1", ["lut-1~"])])
+deep("b5tg", "Transmission gate and XOR", "One paper: 19/20 Q5(c)", 1,
+     notes(("Start here · transmission gate and XOR (5 min)", START_TG), ("Full notes: NMOS, CMOS, transmission gate (Lecture 25)", L("m4"))),
      [("e19-5c", ["xt-1", "cm-1", "cm-2"])])
 
 block("If time · the class hint")
