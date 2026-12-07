@@ -101,7 +101,18 @@ window.MYNOTES = [
     '<b>JK flip-flops, count down</b> (19/20 Q2(b))'
     + '<img src="fig/e19-q2b-circuit.svg" alt="3-bit ripple count-down counter, JK flip-flops" style="width:100%;height:auto;display:block;margin:6px 0">',
     'Waveforms: $Q_0$ flips every clock edge, $Q_1$ every 2, $Q_2$ every 4 → frequency halves each stage: $f/2,\\ f/4,\\ f/8$.',
-    '<b>"Explain how it works", 3 lines:</b> each flip-flop toggles (J = K = 1) · $Q_0$ is clocked by the pulses, each later stage by the previous Q, so it flips when that Q goes 0 → 1 (a borrow) · counts 7 → 0 and the change ripples down the chain.',
+    '<div style="border:2px solid #c0392b;border-radius:8px;background:#fff6f5;padding:10px 14px;margin:6px 0">'
+    + '<b>Do I draw the waveform? Draw only what the words of the question ask for.</b>'
+    + '<table class="tt small"><thead><tr><th>Paper</th><th>The question says</th><th>Waveform?</th></tr></thead><tbody>'
+    + '<tr><td>19/20 Q2(b), JK</td><td>draw the logic diagram, briefly explain how the counter works</td><td><b>No</b></td></tr>'
+    + '<tr><td>18/19 Q3(b), D</td><td>draw the logic diagram</td><td><b>No</b></td></tr>'
+    + '<tr><td>23/24 Q2(a), D</td><td>logic diagram, <b>draw the output waveforms</b>, frequency divider</td><td><b>Yes</b></td></tr></tbody></table>'
+    + '<b>“Briefly explain how the counter works”, 3 lines:</b>'
+    + '<ol style="margin:4px 0 0;padding-left:1.3em"><li>Each flip-flop <b>toggles</b> on its clock edge, because J = K = 1.</li>'
+    + '<li>$Q_0$ is clocked by the input pulses. Each later flip-flop is clocked by the <b>Q before it</b>, so it flips when that Q goes from 0 to 1.</li>'
+    + '<li>So it counts 111, 110, 101 … 000 and repeats, with each change <b>rippling</b> from one stage to the next.</li></ol>'
+    + 'D flip-flops: same 3 lines, but line 1 is “because D = Q\'”.'
+    + '</div>',
     '<mark><b>Waveforms, count up</b> (Q\' to the next clock), from 000:</mark> $Q_0$ flips on every edge · $Q_1$ flips when $Q_0$ <b>falls</b> · $Q_2$ flips when $Q_1$ <b>falls</b>. (Count down: each line flips when the one above it <b>rises</b>.)'
     + '<img src="fig/note-ripple-up-wave.svg" alt="CLK, Q0, Q1, Q2 waveforms counting up from 000" style="width:100%;height:auto;display:block;margin:6px 0">',
     '<mark class="red"><b>"Explain how it can be used as a frequency divider"</b></mark>'
