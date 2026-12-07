@@ -87,9 +87,12 @@ def p_mux(names, ms, key=None, out="F"):
     return steps, ", ".join(data)
 
 
-def p_decoder(names, outs, key=None):
-    """outs: {name: minterm list}. Decoder + one OR gate per output."""
+def p_decoder(names, outs, key=None, low=False):
+    """outs: {name: minterm list}. Decoder + one OR gate per output (active high),
+    or + one NAND gate per output over the same rows (active low)."""
     n = len(names)
+    if low:
+        return p_decoder_low(names, outs, key)
     rows = [list(bits(m, n)) + [str(int(m in ms)) for ms in outs.values()] for m in range(1 << n)]
     steps = [
         [f"Write the truth table ({n} inputs → {1 << n} rows):" + table(list(names) + list(outs), rows), "Row number = minterm number."],
@@ -102,6 +105,30 @@ def p_decoder(names, outs, key=None):
     if key:
         fig_decoder(key + "-dec", names, outs)
         steps.append(["Draw it:" + img(key + "-dec", "decoder circuit"), f"The first input ({names[0]}) is the most significant. Decoder output m<sub>i</sub> is 1 only on row i."])
+    return steps
+
+
+def p_decoder_low(names, outs, key):
+    n, N = len(names), 1 << len(names)
+    for m in range(N):  # simulate: output i is 0 only on row i, a NAND over the chosen rows
+        Mo = [0 if i == m else 1 for i in range(N)]
+        for k, ms in outs.items():
+            assert 1 - min(Mo[r] for r in ms) == int(m in ms), (k, m)
+    rows = [list(bits(m, n)) + [str(int(m in ms)) for ms in outs.values()] for m in range(N)]
+    fig_decoder(key + "-dec", names, outs, low=True)
+    k1, ms1 = next(iter(outs.items()))
+    r1 = ms1[0]
+    steps = [
+        [f"Write the truth table ({n} inputs → {N} rows):" + table(list(names) + list(outs), rows), "Row number = minterm number."],
+        ["Read off the rows where each output is 1:" + "".join("$$" + k + "(" + ", ".join(names) + ") = " + sigma(ms) + "$$" for k, ms in outs.items()),
+         "Same first step whatever the decoder."],
+        [f"One {n}-to-{N} decoder is enough: put {', '.join(names)} straight on its inputs. No enable trick. <b>Active low</b>: output i goes to <b>0</b> only on row i.",
+         "Only when you are given 2-to-4 decoders do you need two of them and the enables."],
+        ["Give each output <b>one NAND gate</b> fed by the decoder outputs for its 1 rows:" + ul(f"{k} = NAND of decoder outputs {', '.join(map(str, ms))}" for k, ms in outs.items()),
+         "A lit line is 0, and a NAND gives 1 as soon as any input is 0."],
+        ["Draw it:" + img(key + "-dec", "3-to-8 active-low decoder"), "The bubbles on the outputs are what make it active low."],
+        [f"<b>Check one row.</b> Row {r1} ({bits(r1, n)}): decoder output {r1} goes to 0. It feeds the {k1} gate, so {k1} = 1 ✓.", "One row with a 1 is enough to catch the wrong gate."],
+    ]
     return steps
 
 

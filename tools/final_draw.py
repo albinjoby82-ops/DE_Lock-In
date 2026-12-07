@@ -205,7 +205,7 @@ def fig_muxes(name, sels, cols, title="Multiplexers"):
     return name
 
 
-def fig_decoder(name, names, outs, title=None):
+def fig_decoder(name, names, outs, title=None, low=False):
     """n-to-2ⁿ decoder with one OR gate per output. outs: {output name: minterm list}."""
     n = len(names)
     N = 1 << n
@@ -216,19 +216,22 @@ def fig_decoder(name, names, outs, title=None):
     xg = x + w + 24 + 150
     s = Svg(xg + GW + 80, H, title or f"{n}-to-{N} decoder")
     pins = block(s, x, y, w, h, f"{n}-to-{N} decoder", left=list(names), right=[str(i) for i in range(N)])
+    tag, gk = ("M", "NAND") if low else ("m", "OR")
     for i in range(N):
         p = pins[str(i)]
-        s.text(p[0] + 5, p[1] + 5, "m" + _sub(i), size=14, anchor="start", color=MUTED)
+        if low:
+            s.add(f'<circle cx="{x + w + 4.5}" cy="{p[1]}" r="4.5" fill="#fff" stroke="{INK}" stroke-width="2"/>')
+        s.text(p[0] + 5, p[1] + 5, tag + _sub(i), size=14, anchor="start", color=MUTED)
     yy = y + max(0, (h - (sum(hs) + 26 * (len(hs) - 1))) / 2)
     for (k, ms), gh in zip(outs.items(), hs):
-        g = Gate(s, "OR", xg, yy, len(ms), h=gh)
+        g = Gate(s, gk, xg, yy, len(ms), h=gh)
         for p, m in zip(g.ins, ms):
             s.line([(p[0] - 26, p[1]), p])
-            s.text(p[0] - 32, p[1] + 5, "m" + _sub(m), size=15, anchor="end", weight="bold")
+            s.text(p[0] - 32, p[1] + 5, tag + _sub(m), size=15, anchor="end", weight="bold")
         s.line([g.out, (g.out[0] + 26, g.out[1])])
         s.text(g.out[0] + 32, g.out[1] + 5, uni(k), size=16, anchor="start", weight="bold")
         yy += gh + 26
-    s.text((xg + GW + 80) / 2, H - 8, "same name = same wire: each OR input is joined to that decoder output", size=12, color=MUTED)
+    s.text((xg + GW + 80) / 2, H - 8, "bubble = active low · same name = same wire" if low else "same name = same wire: each OR input is joined to that decoder output", size=12, color=MUTED)
     s.save(os.path.join(FIG, name + ".svg"))
     return name
 

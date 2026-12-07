@@ -320,6 +320,44 @@ real("e19-2a", "Exam 19/20 · Q2(a) · function on two 2-to-4 active-low decoder
 for i_, e_ in enumerate(["xy' + x'z'", "x'y'z + xy", "(x' + z)y' + xyz'", "x(y + z') + x'y'z", "y'z' + x'yz", "(x + z')y"]):
     prac(f"xd-{i_ + 1}", "Like 18/19 Q2(a) · 2-to-4 active-low decoders", *decq(f"xd-{i_ + 1}", e_))
 
+# ---- the same question, twisted the three ways Lecture 9 allows
+P_DECH = "<p>Use 2-to-4 <u>active high</u> decoders and external gates to design a combinational logic circuit defined by the Boolean function:</p>{}<p>Show the design procedure and sketch the logic diagram.</p>"
+P_DECM = "<p>Use 2-to-4 <u>active low</u> decoders and an <b>AND</b> gate to implement the function below as a <b>product of maxterms</b>:</p>{}<p>Show the design procedure and sketch the logic diagram.</p>"
+
+
+def dech(key, expr):
+    st, a = p_dec24(XYZl, expr, key, high=True)
+    return P_DECH.format(DD("F = " + expr)) + MK("50%", 12), st, a
+
+
+def decm(key, expr):
+    st, a = p_dec24(XYZl, expr, key, gate="AND")
+    zs = [m for m in range(8) if m not in minterms(expr, XYZl)]
+    st = st[:3] + [[f"<b>The maxterm way.</b> List the rows where F = <b>0</b>: {', '.join(map(str, zs))}. AND their decoder outputs:" + DD("F = " + pi(zs)),
+                    "On any row where F should be 0, one of those lines goes to 0 and pulls the AND gate down. On every other row all of them stay at 1, so F = 1."]] + st[4:]
+    return P_DECM.format(DD("F = " + expr)) + MK("50%", 12), st, a
+
+
+def dec8(key, outs, low, prompt, pre=None):
+    st = p_decoder(XYZl, outs, key, low=low)
+    if pre:
+        st = [pre] + st
+    a = " · ".join(f"{k} = {'NAND' if low else 'OR'} of decoder outputs {', '.join(map(str, v))}" for k, v in outs.items())
+    return prompt + MK("40%", 10), st, a
+
+
+prac("dh-1", "Twist: active-high decoders", *dech("dh-1", "x'y + xyz"), sim=dech("dh-2", "xy' + x'z"))
+FA = {"S": [1, 2, 4, 7], "C": [3, 5, 6, 7]}
+for m in range(8):  # the full adder: S = x ⊕ y ⊕ z, C = majority
+    b = [(m >> 2) & 1, (m >> 1) & 1, m & 1]
+    assert (m in FA["S"]) == (sum(b) % 2 == 1) and (m in FA["C"]) == (sum(b) >= 2)
+prac("d8-1", "Twist: one 3-to-8 decoder, two outputs (the slides' full adder)", *dec8("d8-1", FA, False,
+     "<p>Implement a <b>full adder</b> (inputs x, y and carry-in z; outputs sum S and carry C) using one 3-to-8 decoder (active high) and external gates.</p>",
+     ["<b>Full adder truth table rules:</b> S = 1 when an <b>odd</b> number of inputs are 1 · C = 1 when <b>two or more</b> inputs are 1.", "This is Lecture 9's own example."]),
+     sim=dec8("d8-2", {"F": minterms("x'y + xz'", XYZl)}, True,
+              "<p>Use one 3-to-8 <u>active low</u> decoder and external gates to implement:</p>" + DD("F = x'y + xz'")))
+prac("dm-1", "Twist: product of maxterms (AND gate)", *decm("dm-1", "x'y + xyz"), sim=decm("dm-2", "y'z + xy"))
+
 # ===================================================================== memory, ROM, transmission gates
 fig_memcells("mem-cells")
 MEM_STEPS = [
@@ -436,7 +474,7 @@ def keep(tid, spec, src, pri, title=None, learn=None):
     return t
 
 
-MINS = {"b1q1": 75, "b1dec": 30, "b2det": 90, "b2cnt": 45, "b3rip": 35, "b3joh": 30, "b4haz": 45, "b4asy": 50, "b5mem": 30, "b5tg": 15, "b6mux": 15}
+MINS = {"b1q1": 75, "b1dec": 45, "b2det": 90, "b2cnt": 45, "b3rip": 35, "b3joh": 30, "b4haz": 45, "b4asy": 50, "b5mem": 30, "b5tg": 15, "b6mux": 15}
 
 
 def deep(id, title, src, pri, learn, spec, check=None):
@@ -537,7 +575,7 @@ deep("b1q1", "Question 1: the whole combinational question", "Every paper: 18/19
      [("e18-1", ["x1-1", "x1-2", "x1-3"]), ("e19-1", ["x1e-1", "x1e-2", "x1e-3"]), ("pp-1w", ["xq-1", "xq-2", "xq-3"])])
 deep("b1dec", "The decoder question", "Two papers: 18/19 Q2(a) · 19/20 Q2(a)", 2,
      notes(("The pattern: five lines", DEC_PAT), ("Decoders: what they are (Lecture 9)", L("c6"))),
-     [("e18-2a", ["xd-1", "xd-2", "xd-3"]), ("e19-2a", ["xd-4", "xd-5", "xd-6"])])
+     [("e18-2a", ["xd-1", "xd-2", "xd-3"]), ("e19-2a", ["xd-4", "xd-5", "xd-6"]), ("dh-1", ["dh-1~"]), ("d8-1", ["d8-1~"]), ("dm-1", ["dm-1~"])])
 
 block("Block 2 · The big design question")
 deep("b2det", "Design a sequence detector", "Two papers: 18/19 Q4 · 19/20 Q3 (both Moore)", 3,

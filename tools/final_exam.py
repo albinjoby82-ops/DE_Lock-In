@@ -393,7 +393,7 @@ def fig_e18q1(name):
     return name
 
 
-def fig_dec24(name, names, rows, gate, out="F"):
+def fig_dec24(name, names, rows, gate, out="F", high=False):
     """Two 2-to-4 active-low decoders with active-low enables make a 3-to-8 decoder; one gate collects the outputs.
     rows: the decoder outputs used. gate: "NAND" (the rows where F = 1) or "AND" (the rows where F = 0)."""
     x, y, z = names
@@ -401,7 +401,8 @@ def fig_dec24(name, names, rows, gate, out="F"):
     H = 2 * bh + 70 + 30
     gh = max(50, 22 * len(rows) + 10)
     xg = bx + bw + 150
-    s = Svg(xg + 56 + 90, H, "Two 2-to-4 active-low decoders")
+    s = Svg(xg + 56 + 90, H, "Two 2-to-4 active-" + ("high" if high else "low") + " decoders")
+    tag = "m" if high else "M"
     pins = {}
     for d in (0, 1):
         by = 24 + d * (bh + 40)
@@ -414,10 +415,11 @@ def fig_dec24(name, names, rows, gate, out="F"):
             s.text(bx + 7, py + 5, pn, size=13, anchor="start")
             s.text(bx - 40, py + 5, sig, size=15, anchor="end", weight="bold")
         py = by + 46 + 2 * 28 + 6
-        _bub(s, bx - 4.5, py)
-        s.line([(bx - 34, py), (bx - 9, py)])
+        if not high:
+            _bub(s, bx - 4.5, py)
+        s.line([(bx - 34, py), (bx - (0 if high else 9), py)])
         s.text(bx + 7, py + 5, "EN", size=13, anchor="start")
-        if d == 0:
+        if d == (1 if high else 0):
             s.text(bx - 40, py + 5, x, size=15, anchor="end", weight="bold")
         else:
             g = Gate(s, "NOT", bx - 34 - 43, py - 11, 1, h=22)
@@ -426,19 +428,21 @@ def fig_dec24(name, names, rows, gate, out="F"):
         for k in range(4):
             py = by + 40 + k * 26
             r = 4 * d + k
-            _bub(s, bx + bw + 4.5, py)
-            s.line([(bx + bw + 9, py), (bx + bw + 40, py)])
+            if not high:
+                _bub(s, bx + bw + 4.5, py)
+            s.line([(bx + bw + (0 if high else 9), py), (bx + bw + 40, py)])
             s.text(bx + bw - 7, py + 5, str(k), size=13, anchor="end")
-            s.text(bx + bw + 46, py + 5, uni(f"M{r}"), size=14, anchor="start", weight="bold" if r in rows else "normal", color=INK if r in rows else MUTED)
+            s.text(bx + bw + 46, py + 5, uni(f"{tag}{r}"), size=14, anchor="start", weight="bold" if r in rows else "normal", color=INK if r in rows else MUTED)
             pins[r] = (bx + bw + 40, py)
     gy = H / 2 - gh / 2 - 12
     g = Gate(s, gate, xg, gy, len(rows), h=gh)
     for p, r in zip(g.ins, rows):
         s.line([(p[0] - 26, p[1]), p])
-        s.text(p[0] - 32, p[1] + 5, uni(f"M{r}"), size=15, anchor="end", weight="bold")
+        s.text(p[0] - 32, p[1] + 5, uni(f"{tag}{r}"), size=15, anchor="end", weight="bold")
     s.line([g.out, (g.out[0] + 28, g.out[1])])
     s.text(g.out[0] + 34, g.out[1] + 5, out, size=16, anchor="start", weight="bold")
-    s.text((xg + 146) / 2, H - 8, f"bubble = active low · output M i is 0 only on row i · same name = same wire", size=12, color=MUTED)
+    s.text((xg + 146) / 2, H - 8, "no bubbles = active high · output m i is 1 only on row i · same name = same wire" if high
+           else "bubble = active low · output M i is 0 only on row i · same name = same wire", size=12, color=MUTED)
     s.save(os.path.join(FIG, name + ".svg"))
     return name
 
@@ -575,11 +579,13 @@ def fig_tgxor(name, top="B", bottom="B'", out="Y", title="XOR from two transmiss
 
 
 # ------------------------------------------------------------ a function on two 2-to-4 active-low decoders (18/19 Q2(a), 19/20 Q2(a))
-def p_dec24(names, expr, key, out="F"):
+def p_dec24(names, expr, key, out="F", gate=None, high=False):
     x, y, z = names
     ms = minterms(expr, names)
     zs = [m for m in range(8) if m not in ms]
-    gate = "NAND" if len(ms) < len(zs) else "AND"
+    if high:
+        return p_dec24h(names, expr, key, out)
+    gate = gate or ("NAND" if len(ms) < len(zs) else "AND")
     use = ms if gate == "NAND" else zs
     for m in range(8):  # simulate the two decoders and the gate on every row
         en = [(m >> 2) == 0, (m >> 2) == 1]  # active-low enables: x and x'
@@ -615,6 +621,36 @@ def p_dec24(names, expr, key, out="F"):
          "One row with F = 1 is enough to catch a swapped enable or the wrong gate."],
     ]
     return steps, f"{gate} of decoder outputs {lst(use)} · {y}, {z} on the selects of both decoders · EN = {x} and {x}'"
+
+
+def p_dec24h(names, expr, key, out="F"):
+    """Two 2-to-4 ACTIVE-HIGH decoders (active-high enables) and one OR gate over the rows where F = 1."""
+    x, y, z = names
+    ms = minterms(expr, names)
+    for m in range(8):  # simulate: decoder 1 on when x = 0 (EN = x'), decoder 2 on when x = 1 (EN = x)
+        en = [(m >> 2) == 0, (m >> 2) == 1]
+        mm = [1 if (en[i >> 2] and (m & 3) == (i & 3)) else 0 for i in range(8)]
+        assert max(mm[r] for r in ms) == int(m in ms), (expr, m)
+    fig_dec24(key + "-dec", names, ms, "OR", out, high=True)
+    lst = lambda v: ", ".join(map(str, v))
+    rows = [list(bits(m, 3)) + [f"<b>{int(m in ms)}</b>"] for m in range(8)]
+    m1 = ms[-1]
+    steps = [
+        [f"<b>Rows where {out} = 1</b> ({x}, {y}, {z} → 8 rows):" + table(list(names) + [out], rows) + "$$" + out + f"({x}, {y}, {z}) = " + sigma(ms) + "$$",
+         "Same first step as the active-low question: you only need the row numbers."],
+        [f"<b>Two 2-to-4 decoders make a 3-to-8.</b> <b>{y} and {z}</b> on S<sub>1</sub>S<sub>0</sub> of <b>both</b>. {x} picks the decoder through the enables, which are now <b>active high</b> (on when EN = 1):"
+         + ul([f"decoder 1: EN = {x}' (one NOT gate). On when {x} = 0 → rows 0 to 3", f"decoder 2: EN = {x}. On when {x} = 1 → rows 4 to 7"]),
+         "The NOT gate moves to the first decoder, because an active-high enable needs a 1 to switch on."],
+        ["<b>Active high</b>: the selected output goes to <b>1</b>, every other output stays at 0. So output i is <b>minterm m<sub>i</sub></b>.",
+         "Lecture 9: active-high decoders generate minterms."],
+        [f"<b>One OR gate</b> fed by decoder outputs {lst(ms)}:" + "$$" + out + " = " + " + ".join(f"m_{{{r}}}" for r in ms) + "$$",
+         f"{out} must be 1 when any of those lines is 1. That is exactly an OR gate."],
+        ["<b>Logic diagram:</b>" + img(key + "-dec", "two 2-to-4 active-high decoders") + "<p>External gates: one NOT (for the first enable) and one OR.</p>",
+         "No bubbles anywhere: that is how you can tell an active-high decoder on the diagram."],
+        [f"<b>Check one row.</b> {x}{y}{z} = {bits(m1, 3)} (row {m1}): decoder {1 + (m1 >> 2)} is on and its output {m1 & 3} goes to 1. A 1 into the OR gate gives {out} = 1 ✓.",
+         "One row with F = 1 catches a swapped enable."],
+    ]
+    return steps, f"OR of decoder outputs {lst(ms)} · {y}, {z} on the selects of both decoders · EN = {x}' and {x}"
 
 
 # ------------------------------------------------------------ functions on a ROM (19/20 Q4(b), Lecture 22 slides 3 to 5)
