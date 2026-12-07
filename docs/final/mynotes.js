@@ -89,17 +89,17 @@ window.MYNOTES = [
     'Example (0 → 4 counter, $J_A = BC,\\ K_A = 1,\\ J_B = K_B = C,\\ J_C = A\',\\ K_C = 1$): 101 → 010, 110 → 010, 111 → 000 ✓'
   ]},
   {topic: 'Ripple counter (count down / count up)', items: [
-    '<mark><b>CLK goes into the first flip-flop only</b> (the $Q_0$ one, the LSB).</mark> Every later clock comes from the flip-flop <b>before</b> it.',
-    '<mark class="red"><b>Down or up is just ONE wire:</b> which output feeds the next clock.</mark>'
-    + '<table class="tt small"><thead><tr><th>Rising-edge flip-flops</th><th>Next clock from</th></tr></thead><tbody>'
-    + '<tr><td><b>Count down</b> (7, 6, 5 … 0)</td><td><b>Q</b></td></tr>'
-    + '<tr><td>Count up (0, 1, 2 … 7)</td><td><b>Q\'</b></td></tr></tbody></table>'
-    + 'Falling-edge (bubble on the clock) → it swaps: Q = up, Q\' = down.',
-    'Every flip-flop is wired to <b>toggle</b>. That is the only wiring on the inputs:'
-    + '<table class="tt small"><thead><tr><th>Type</th><th>Toggle wiring</th></tr></thead><tbody>'
-    + '<tr><td>JK</td><td>J = K = 1</td></tr><tr><td>T</td><td>T = 1</td></tr><tr><td>D</td><td>D = Q\' (its own Q\' back to D)</td></tr></tbody></table>',
-    '<b>Design it, 5 steps:</b> 1. n boxes in a row ($Q_0$ on the left) · 2. toggle wiring on each · 3. CLK into the first only · 4. Q (down) or Q\' (up) into the next clock · 5. label $Q_0, Q_1, Q_2$. No state table, no K-map.',
-    '<img src="fig/e19-q2b-circuit.svg" alt="3-bit ripple count-down counter, JK flip-flops" style="width:100%;height:auto;display:block;margin:6px 0">',
+    '<mark class="red"><b>D flip-flops, count DOWN</b> (18/19 Q3(b), 23/24 Q2(a))</mark>'
+    + '<img src="fig/pp-q2a-circuit.svg" alt="3-bit ripple count-down counter, D flip-flops" style="width:100%;height:auto;display:block;margin:6px 0">'
+    + '<b style="color:#c0392b">Red:</b> each Q\' goes back to its own D, so it toggles · <b style="color:#0b5cad">Blue:</b> each Q clocks the next flip-flop → counts down.',
+    '<mark><b>D flip-flops, count UP</b></mark>'
+    + '<img src="fig/t6-1-circuit.svg" alt="3-bit ripple count-up counter, D flip-flops" style="width:100%;height:auto;display:block;margin:6px 0">'
+    + 'One change: the next clock comes from <b>Q\'</b> instead of Q.',
+    '<mark><b>Waveforms, count down</b> (asked in 23/24 Q2(a))</mark>'
+    + '<img src="fig/pp-q2a-wave.svg" alt="CLK, Q0, Q1, Q2 waveforms counting down from 111" style="width:100%;height:auto;display:block;margin:6px 0">'
+    + 'Each line flips when the one above <b>rises</b>.',
+    '<b>JK flip-flops, count down</b> (19/20 Q2(b))'
+    + '<img src="fig/e19-q2b-circuit.svg" alt="3-bit ripple count-down counter, JK flip-flops" style="width:100%;height:auto;display:block;margin:6px 0">',
     'Waveforms: $Q_0$ flips every clock edge, $Q_1$ every 2, $Q_2$ every 4 → frequency halves each stage: $f/2,\\ f/4,\\ f/8$.',
     '<b>"Explain how it works", 3 lines:</b> each flip-flop toggles (J = K = 1) · $Q_0$ is clocked by the pulses, each later stage by the previous Q, so it flips when that Q goes 0 → 1 (a borrow) · counts 7 → 0 and the change ripples down the chain.',
     '<mark><b>Waveforms, count up</b> (Q\' to the next clock), from 000:</mark> $Q_0$ flips on every edge · $Q_1$ flips when $Q_0$ <b>falls</b> · $Q_2$ flips when $Q_1$ <b>falls</b>. (Count down: each line flips when the one above it <b>rises</b>.)'
