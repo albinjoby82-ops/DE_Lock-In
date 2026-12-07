@@ -152,13 +152,14 @@ def p_moore2(pats, outs, kind, key, sample, order=None, znames=("Z1", "Z0"), tid
 
 
 def fig_johnson(name, names, eqs, title="Johnson counter with output gates"):
-    """The ring drawn as on the slides (last Q' back to the first D), with one AND-OR circuit per output underneath."""
+    """The ring drawn as on the slides (last Q' back to the first D), with one AND-OR circuit per output underneath.
+    eqs=None draws the ring alone."""
     k = len(names)
-    T = [(o, sop_terms(e)) for o, e in eqs.items()]
+    T = [(o, sop_terms(e)) for o, e in (eqs or {}).items()]
     D = [net_dims(t) for _, t in T]
-    W = max(110 + k * 150 + 40, 24 + max(d[0] for d in D) + 90)
+    W = max([110 + k * 150 + 40] + [24 + d[0] + 90 for d in D])
     top = 214
-    H = top + sum(d[1] + d[2] for d in D) + 20 * len(D) + 34
+    H = (top + sum(d[1] + d[2] for d in D) + 20 * len(D) + 34) if T else top + 6
     s = Svg(W, H, title)
     fs = []
     for i in range(k):
@@ -181,6 +182,9 @@ def fig_johnson(name, names, eqs, title="Johnson counter with output gates"):
     s.line([q, (xr, q[1]), (xr, 14), (70, 14), (70, fs[0]["D"][1]), fs[0]["D"]], "#c4262e")
     s.text(xr - 6, q[1] + 20, names[-1] + "'", size=14, weight="bold", color="#c4262e", anchor="end")
     s.text(W / 2, 204, f"last Q' (inverted) back to the first D · {k} flip-flops give {2 * k} states", size=12, color=MUTED)
+    if not T:
+        s.save(os.path.join(FIG, name + ".svg"))
+        return name
     y = top + 8
     xg = 24 + max(d[0] for d in D)
     for (o, t), d in zip(T, D):

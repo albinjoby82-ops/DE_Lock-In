@@ -112,7 +112,9 @@ window.MYNOTES = [
     + 'Example: 1 kHz clock → 500 Hz at $Q_0$, 250 Hz at $Q_1$, 125 Hz at $Q_2$.'
   ]},
   {topic: 'Johnson counter + gates', items: [
-    '<mark><b>Johnson counter</b> = D flip-flops in a row, each Q → the next D, and the <b>last Q\' → the first D</b>.</mark>',
+    '<mark><b>Johnson counter</b> = D flip-flops in a row, each Q → the next D, and the <b>last Q\' → the first D</b>.</mark>'
+    + '<img src="fig/note-johnson-3.svg" alt="3-bit Johnson counter: three D flip-flops A, B, C, one shared clock, C prime fed back to the D of A" style="width:100%;height:auto;display:block;margin:6px 0">'
+    + 'One <b>shared CLK</b> to every flip-flop (it is synchronous, not a ripple counter).',
     '<mark class="red"><b>Pattern rule:</b> shift right, and the new left bit = NOT the old right bit.</mark> Fills with 1s from the left, then empties.'
     + '<table class="tt small"><thead><tr><th>Flip-flops</th><th>Sequence (ABC…)</th><th>States</th></tr></thead><tbody>'
     + '<tr><td>3</td><td>000, 100, 110, 111, 011, 001</td><td>6</td></tr>'
