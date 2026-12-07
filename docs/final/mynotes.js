@@ -113,6 +113,7 @@ window.MYNOTES = [
     '<b>Static-1 hazard:</b> the output should stay at <b>1</b>, but it dips to 0 for a moment. <b>Static-0 hazard:</b> the output should stay at <b>0</b>, but it pulses to 1 for a moment.',
     '<mark class="red"><b>Cause (memorise):</b> the same input reaches the output by two paths with different delays (for example one goes through an inverter). When that input changes, one product term turns off slightly before another turns on, and the output glitches for a moment.</mark>',
     '<mark><b>Method for every one of these questions: draw the K-map, then find the answer on it.</b></mark>',
+    '<mark class="red"><b>Which hazard to look for:</b> two-level <b>AND-OR</b> (SOP) can only have <b>static-1</b> → check the <b>1s</b> only. Two-level <b>OR-AND</b> (POS) can only have <b>static-0</b> → check the <b>0s</b> only.</mark> Trigger words: "sum of products" / "AND-OR" → static-1 · "product of sums" / "OR-AND" → static-0.',
     '<b>Fill the K-map from the expression</b> (AB down the side, CD across, both 00, 01, 11, 10). A term = the cells where <b>all its letters overlap</b>:'
     + '<table class="tt small"><thead><tr><th>Letter</th><th>Zone</th><th>Letter</th><th>Zone</th></tr></thead><tbody>'
     + '<tr><td>A</td><td>bottom 2 rows</td><td>A\'</td><td>top 2 rows</td></tr>'
