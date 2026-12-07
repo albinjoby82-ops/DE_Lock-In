@@ -133,5 +133,36 @@ window.MYNOTES = [
     + '<tr><td>POS</td><td>$(A + D)(A\' + C\')$</td><td>2–10, 6–14</td><td>$(C\' + D)$</td></tr></tbody></table>'
     + '$$F = A\'D + AC\' + C\'D \\qquad F = (A + D)(A\' + C\')(C\' + D)$$',
     '<b>Exam "why" line:</b> the bridge term is redundant in Boolean algebra, but it stays at 1 (or 0) during the change, so it holds the output steady.'
+  ]},
+  {topic: 'Multiply out brackets (before any K-map)', items: [
+    '<mark><b>Only plain products go on a K-map.</b> Multiply every bracket out first, then each term → its cells.</mark>',
+    '<table class="tt small"><thead><tr><th>Pattern</th><th>Rule</th><th>Example</th></tr></thead><tbody>'
+    + '<tr><td>letter × bracket</td><td>the letters outside go onto <b>every</b> term inside</td><td>$AB\'(D\' + CD) = AB\'D\' + AB\'CD$</td></tr>'
+    + '<tr><td>bracket × bracket</td><td>every term × every term</td><td>$(A + B)(C + D) = AC + AD + BC + BD$</td></tr>'
+    + '<tr><td>primed bracket</td><td>De Morgan first: flip each letter, swap + and ·</td><td>$(A + B)\' = A\'B\'$ · $(AB)\' = A\' + B\'$</td></tr>'
+    + '<tr><td>clean up</td><td>letter and its NOT in one term → delete the term</td><td>$B\'B = 0$ · $AA = A$</td></tr>'
+    + '</tbody></table>',
+    'Count check: 4 letters → 1 cell · 3 → 2 · 2 → 4 · 1 → 8. Letter zones are in the Static hazards notes.'
+  ]},
+  {topic: 'Asynchronous circuits (transition table, flow table, stability)', items: [
+    '<b>No clock.</b> The memory is a <b>feedback wire</b>: a gate output wired back into its own input.',
+    '<mark class="red"><b>One wire, two names:</b> leaving the gate it is <b>Y</b> = next state · coming back in it is <b>y</b> = present state.</mark> $$\\text{stable} \\iff Y = y$$',
+    '<b>z</b> = the <b>output</b>: the wire that leaves the circuit, from its own gate. It does not feed back and does not change the memory. Read it off the figure.',
+    '<img src="fig/pp-q4.svg" alt="23/24 Fig. 2: Y = AB + Ay prime, z = A + Y" style="width:100%;height:auto;display:block;margin:6px 0">'
+    + '$$Y = AB + Ay\' \\qquad z = A + Y$$',
+    '<mark><b>(a) Transition table</b></mark> 1. read Y off the circuit · 2. map: rows = y, columns = inputs in K-map order 00, 01, 11, 10 · 3. fill each cell with Y · 4. <b>circle</b> every cell where Y = its row\'s y.'
+    + '<table class="tt small"><thead><tr><th>y \\ AB</th><th>00</th><th>01</th><th>11</th><th>10</th></tr></thead><tbody>'
+    + '<tr><td><b>0</b></td><td><span style="display:inline-block;border:2px solid #2c4bb5;border-radius:50%;padding:0 6px">0</span></td><td><span style="display:inline-block;border:2px solid #2c4bb5;border-radius:50%;padding:0 6px">0</span></td><td>1</td><td>1</td></tr>'
+    + '<tr><td><b>1</b></td><td>0</td><td>0</td><td><span style="display:inline-block;border:2px solid #2c4bb5;border-radius:50%;padding:0 6px">1</span></td><td>0</td></tr>'
+    + '</tbody></table>',
+    '<mark><b>(b) Flow table</b></mark> = the same table + letters + z. 1. name the rows: <b>a = 0, b = 1</b> (you pick, write it down; two variables: a = 00, b = 01, c = 11, d = 10) · 2. every number → the letter of the row it points to, circles stay · 3. each cell = <b>next state , z</b>.'
+    + '<table class="tt small"><thead><tr><th>state \\ AB</th><th>00</th><th>01</th><th>11</th><th>10</th></tr></thead><tbody>'
+    + '<tr><td><b>a</b></td><td><span style="display:inline-block;border:2px solid #2c4bb5;border-radius:50%;padding:0 6px">a</span>, 0</td><td><span style="display:inline-block;border:2px solid #2c4bb5;border-radius:50%;padding:0 6px">a</span>, 0</td><td>b, 1</td><td>b, 1</td></tr>'
+    + '<tr><td><b>b</b></td><td>a, 0</td><td>a, 0</td><td><span style="display:inline-block;border:2px solid #2c4bb5;border-radius:50%;padding:0 6px">b</span>, 1</td><td>a, 1</td></tr>'
+    + '</tbody></table>',
+    '<mark><b>(c) Stability</b></mark> Inputs held fixed → the circuit only moves <b>up and down one column</b>. Follow it until it lands on a circle.'
+    + '$$\\text{column with a circle} \\Rightarrow \\text{settles} \\qquad \\text{column with no circle} \\Rightarrow \\text{oscillates}$$',
+    '<mark class="red"><b>Exam answer:</b> "Yes, there is a stability issue. When AB = 10 there is no stable state: the circuit keeps switching between a and b (y oscillates 0, 1, 0, 1 …) for as long as AB stays at 10."</mark> The marks are for naming the input combination.',
+    '<b>Fundamental mode:</b> inputs change one at a time, and only after the circuit has settled.'
   ]}
 ];
