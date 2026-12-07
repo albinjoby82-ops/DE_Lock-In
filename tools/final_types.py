@@ -555,6 +555,70 @@ deep("b3joh", "Johnson counter + gates", "One paper: 18/19 Q3(a), which is the L
      [("e18-3a", ["e18-3a~", "xj-1", "xj-2"]), ("rj-1", ["rj-1~", "rj-3", "rj-3~"])])
 
 block("Block 4 · Hazards and asynchronous")
+
+# ---- quick drill: multiply out the brackets, then K-map (needed before every hazard question)
+ZONE = {"A": "bottom 2 rows", "A'": "top 2 rows", "B": "middle 2 rows", "B'": "top + bottom rows",
+        "C": "right 2 columns", "C'": "left 2 columns", "D": "middle 2 columns", "D'": "outer 2 columns"}
+
+
+def expq(key, pieces):
+    """pieces: [(piece, rule, multiplied out)]. Each piece is checked equal to its expansion."""
+    names = ABCD
+    expr = " + ".join(p for p, _, _ in pieces)
+    expd = " + ".join(e for _, _, e in pieces)
+    for p, _, e in pieces:
+        assert minterms(p, names) == minterms(e, names), (key, p, e)
+    ms = minterms(expr, names)
+    terms = [t.strip() for t in expd.split("+")]
+    rows = []
+    for t in terms:
+        ls = re.findall(r"[A-D]'?", t)
+        cells = minterms(t, names)
+        assert len(cells) == 2 ** (4 - len(ls)), (key, t)
+        rows.append([M(t), " · ".join(f"{M(l)} {ZONE[l]}" for l in ls), ", ".join(map(str, cells)) + f" <small>({len(cells)} cell{'s' if len(cells) > 1 else ''})</small>"])
+    s1 = [["<b>Multiply out each bracket.</b> Spot which pattern each piece is:" + table(["Piece", "Pattern", "Multiplied out"], [[M(p), r, M(e)] for p, r, e in pieces]) + DD("F = " + expd),
+           "Only plain products (letters ANDed, no brackets) can go on a K-map."],
+          ["<b>Each term → its cells.</b> The term sits where all its letters' zones overlap:" + table(["Term", "Zones", "Cells"], rows),
+           "Count check: 4 letters → 1 cell, 3 → 2, 2 → 4. If the count is off, a zone is wrong."],
+          ["Put a 1 in every cell listed (once each):" + DD("F = " + sigma(ms)), "Everything else is 0."]]
+    s2, cov = p_simplify(ms, names, key)
+    prompt = "<p>Multiply out the brackets, then simplify using a Karnaugh map:</p>" + DD("F = " + expr) + "<p><i>Aim for 5 minutes, on paper.</i></p>"
+    return prompt, s1 + s2, M("F = " + cover_tex(cov, names))
+
+
+AN = "letter × bracket: onto every term inside"
+BB = "bracket × bracket: every pair"
+DM = "primed bracket: De Morgan first"
+PL = "already a product"
+prac("sx-1", "Exam 23/24 · Q2(b) expression · multiply out and simplify", *expq("sx-1", [
+    ("AB'(D' + CD)", AN, "AB'D' + AB'CD"), ("A'(B + CD)", AN, "A'B + A'CD"), ("A'CD'", PL, "A'CD'")]))
+prac("sx-2", "Multiply out and simplify", *expq("sx-2", [
+    ("A'C(B' + D)", AN, "A'B'C + A'CD"), ("AB(C' + D')", AN, "ABC' + ABD'"), ("B'C'D'", PL, "B'C'D'")]))
+prac("sx-3", "Multiply out and simplify (one term cancels)", *expq("sx-3", [
+    ("BD'(A + C')", AN, "ABD' + BC'D'"), ("B'(B + CD)", AN + " · B'B = 0, so that term goes", "B'CD"), ("AB'D", PL, "AB'D")]))
+prac("sx-4", "Multiply out and simplify", *expq("sx-4", [
+    ("C'(A + BD)", AN, "AC' + BC'D"), ("A'B(C + D')", AN, "A'BC + A'BD'"), ("ACD'", PL, "ACD'")]))
+prac("sx-5", "Bracket × bracket", *expq("sx-5", [
+    ("(A + B')(C + D)", BB, "AC + AD + B'C + B'D"), ("A'B'C'", PL, "A'B'C'")]))
+prac("sx-6", "Bracket × bracket", *expq("sx-6", [
+    ("(A' + C)(B + D')", BB, "A'B + A'D' + BC + CD'"), ("AB'C'", PL, "AB'C'")]))
+prac("sx-7", "De Morgan on a primed bracket", *expq("sx-7", [
+    ("(A + B)'C", DM + ": (A + B)' = A'B'", "A'B'C"), ("A(C' + BD)", AN, "AC' + ABD")]))
+prac("sx-8", "De Morgan on a primed bracket", *expq("sx-8", [
+    ("(BD)'A", DM + ": (BD)' = B' + D', then multiply out", "AB' + AD'"), ("A'(B + C)'", DM + ": (B + C)' = B'C'", "A'B'C'"), ("BCD", PL, "BCD")]))
+
+EXP_NOTES = table(["Pattern", "Rule", "Example"], [
+    ["letter × bracket", "the letters outside go onto <b>every</b> term inside", M("AB'(D' + CD) = AB'D' + AB'CD")],
+    ["bracket × bracket", "every term in one × every term in the other", M("(A + B)(C + D) = AC + AD + BC + BD")],
+    ["primed bracket", "De Morgan first: flip each letter, swap + and ·", M("(A + B)' = A'B'") + " · " + M("(AB)' = A' + B'")],
+    ["clean up", "a letter and its NOT in one term → delete the term · a repeated letter → keep one", M("B'B = 0") + " · " + M("AA = A")]]) + \
+    "<p><b>Then:</b> each term → cells (where its letters' zones overlap) → K-map → biggest groups.</p>" + \
+    table(["Letter", "Zone", "Letter", "Zone"], [[M(a), ZONE[a], M(a + "'"), ZONE[a + "'"]] for a in "ABCD"]) + \
+    "<p>Count check: 3 letters → 2 cells · 2 letters → 4 cells · 1 letter → 8 cells.</p>"
+MINS["b4exp"] = 20
+deep("b4exp", "Quick drill: multiply out brackets → K-map", "Needed for 23/24 Q2(b) and 19/20 Q1", 2, notes(("The 4 patterns", EXP_NOTES)),
+     [("sx-1", ["sx-2", "sx-3", "sx-4"]), ("sx-5", ["sx-6", "sx-7", "sx-8"])],
+     check=("Multiply out " + M("A'(B + C'D)") + ".", M("A'B + A'C'D")))
 deep("b4haz", "Static hazards", "Every paper: 18/19 Q2(b) · 19/20 Q1(c) · 23/24 Q2(b)", 3, notes(("Static hazards", L("y5")), ("K-map simplification", L("c3"))),
      [("e18-2b", ["e18-2b~", "xh-1", "xh-1~"]), ("pp-2b", ["t8-4", "t8-4~", "t8-3"]), ("e19-1c", ["hz-s~", "t8-3~", "hz-0"])])
 deep("b4asy", "Asynchronous circuit: transition table, flow table, stability", "Two papers: 23/24 Q4 · 18/19 Q5(a)", 2,
