@@ -92,7 +92,42 @@ pp2b = [["Cause: the same input reaches the output by <b>two paths with differen
 pp3, PP3R = p_counter([[3, 1, 2, 0, 4], [7, 6, 5]], ABC, "pp-q3", twomode=True)
 pp3.insert(8, ["Fewest gates: spot the single-gate forms." + DD("JA = KA = B'C' = (B+C)' \\;\\text{(one NOR)}") + DD("KB = A' + C' = (AC)' \\;\\text{(one NAND)}") + DD("KC = AB + A'B' = (A ^ B)' \\;\\text{(one XNOR)}") + "<p>Total: NOR, OR, NAND, XNOR = <b>4 gates</b>. J<sub>C</sub> = A is just a wire.</p>",
                "The question asks for the minimum number of external gates. De Morgan turns two-term sums of inverted letters into one NAND or NOR, and J<sub>A</sub> and K<sub>A</sub> share the same gate."])
-draw_tree("pp-q4", ("OR", ("AND", "A", "B"), ("AND", "A", ("NOT", "y"))), "Y", feedback="y", title="Fig. 2")
+def fig_pp_q4(name="pp-q4"):
+    """23/24 Fig. 2, laid out like the paper: the top OR gate makes z = A + Y, and Y is wired back in as y."""
+    BLUE = "#0b5cad"
+    s = Svg(650, 400, "Fig. 2")
+    g1 = Gate(s, "AND", 230, 92, 2)     # A·B
+    g2 = Gate(s, "AND", 230, 265, 2)    # A·y'
+    g3 = Gate(s, "OR", 370, 178, 2)     # Y
+    g4 = Gate(s, "OR", 520, 26, 2)      # z
+    inv = Gate(s, "NOT", 160, g2.ins[1][1] + 9, 1, h=26)     # sits lower, clear of the A wire above it
+    yA, yB, xt, xj = 95, 140, 130, 474
+    s.text(44, yA + 5, "A", size=16, anchor="end", weight="bold")
+    s.text(44, yB + 5, "B", size=16, anchor="end", weight="bold")
+    wire(s, (50, yA), g1.ins[0], midx=205)
+    wire(s, (50, yB), g1.ins[1], midx=214)
+    s.dot(xt, yA)
+    s.line([(xt, yA), (xt, g4.ins[0][1]), g4.ins[0]])          # A up to the z gate
+    s.line([(xt, yA), (xt, g2.ins[0][1]), g2.ins[0]])          # A down to the lower AND
+    wire(s, inv.out, g2.ins[1], midx=216)
+    wire(s, g1.out, g3.ins[0], midx=340)
+    wire(s, g2.out, g3.ins[1], midx=340)
+    s.line([g3.out, (xj, g3.out[1])])
+    s.text(g3.out[0] + 22, g3.out[1] - 10, "Y", size=16, anchor="middle", weight="bold")
+    s.dot(xj, g3.out[1])
+    s.line([(xj, g3.out[1]), (xj, g4.ins[1][1]), g4.ins[1]])   # Y up to the z gate
+    s.line([g4.out, (g4.out[0] + 30, g4.out[1])])
+    s.text(g4.out[0] + 36, g4.out[1] + 5, "z", size=16, anchor="start", weight="bold")
+    yb, xf = 358, 146
+    s.line([(xj, g3.out[1]), (xj, yb), (xf, yb), (xf, inv.ins[0][1]), inv.ins[0]], BLUE, 2)   # the feedback wire
+    s.text(xf - 8, inv.ins[0][1] + 5, "y", size=16, anchor="end", color=BLUE, weight="bold")
+    s.text(xf, yb + 22, "Feedback wire: Y comes back in as y", size=13, anchor="start", color=BLUE)
+    s.save(os.path.join(FIG, name + ".svg"))
+    return name
+
+
+fig_pp_q4()
+assert T_ms(("OR", ("AND", "A", "B"), ("AND", "A", ("NOT", "y"))), ["A", "B", "y"]) == minterms("AB + Ay'", ["A", "B", "y"])
 pp4a, pp4b, pp4c, PP4 = p_async("AB + Ay'", "A + Y", ["A", "B"], "pp-q4")
 pp4a[0][0] += "<p>(z comes from the top OR gate: inputs A and Y.)</p>"
 pp4b.append(["Notice z = A + Y = A here.", "Y = A(B + y') can only be 1 when A is 1, so OR-ing it with A adds nothing. The output simply follows A."])
