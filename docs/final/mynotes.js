@@ -122,15 +122,11 @@ window.MYNOTES = [
     + '<tr><td>D</td><td>middle 2 columns</td><td>D\'</td><td>outer 2 columns</td></tr></tbody></table>'
     + '$$\\text{cells} = 2^{\\,4 - \\text{letters}}$$ 3 letters → 2 cells · 2 letters → 4 cells.',
     '<b>Hazard-free, 3 steps:</b> 1. group as normal → minimal answer · 2. find <b>neighbouring cells in different groups</b> (edges wrap round) · 3. add a <b>bridge</b> group over each such pair, as big as possible.',
-    '<mark class="red"><b>How POS is different from SOP</b></mark>'
-    + '<table class="tt small"><thead><tr><th></th><th>SOP</th><th>POS</th></tr></thead><tbody>'
-    + '<tr><td>Group the</td><td><b>1s</b></td><td><b>0s</b></td></tr>'
-    + '<tr><td>Letter fixed at 0</td><td>A\'</td><td><b>A</b> (flipped)</td></tr>'
-    + '<tr><td>Letter fixed at 1</td><td>A</td><td><b>A\'</b> (flipped)</td></tr>'
-    + '<tr><td>Each group gives</td><td>a product: $AC\'$</td><td>a bracket with +: $(A\' + C\')$</td></tr>'
-    + '<tr><td>Groups joined by</td><td>+</td><td>× (brackets multiplied)</td></tr>'
-    + '<tr><td>Hazard it fixes</td><td>static-1</td><td>static-0</td></tr>'
-    + '<tr><td>Bridge is</td><td>an extra product term</td><td>an extra bracket</td></tr></tbody></table>',
+    '<mark class="red"><b>How POS is different from SOP</b></mark> Same function, 18/19 Q2(b). Bridge = the green group.'
+    + '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0">'
+    + '<div style="flex:1;min-width:240px"><b>SOP: group the 1s</b><img src="fig/e18-q2b-safe.svg" alt="SOP K-map: groups of 1s" style="width:100%;height:auto;display:block;margin:4px 0">$$F = A\'D + AC\' + C\'D$$</div>'
+    + '<div style="flex:1;min-width:240px"><b>POS: group the 0s</b><img src="fig/e18-q2b0-safe.svg" alt="POS K-map: groups of 0s" style="width:100%;height:auto;display:block;margin:4px 0">$$F = (A + D)(A\' + C\')(C\' + D)$$</div>'
+    + '</div>',
     'Example (18/19 Q2(b)): $$F = AC\'D\' + ABC\' + C\'D + A\'CD = \\Sigma m(1, 3, 5, 7, 8, 9, 12, 13)$$'
     + '<table class="tt small"><thead><tr><th></th><th>Minimal</th><th>Hazard pairs</th><th>Bridge</th></tr></thead><tbody>'
     + '<tr><td>SOP</td><td>$A\'D + AC\'$</td><td>1–9, 5–13</td><td>$C\'D$</td></tr>'
