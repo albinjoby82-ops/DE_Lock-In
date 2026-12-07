@@ -30,6 +30,18 @@ window.MYNOTES = [
     + '<tr><td>0, 1</td><td><b>z</b></td></tr><tr><td>1, 0</td><td><b>z\'</b></td></tr></tbody></table>',
     '<mark class="red"><b>Mux table rows go in normal binary order: 00, 01, 10, 11.</b> Not Gray code like a K-map (00, 01, 11, 10).</mark> The row number is the input number: $xy = 10$ → $I_2$, $xy = 11$ → $I_3$.'
   ]},
+  {topic: 'Decoders: a function on 2-to-4 decoders', items: [
+    '<b>Decoder:</b> the input number picks <b>one lit line</b>. <b>Active low:</b> lit = 0, the rest = 1. <b>EN</b> (active low): on when EN = 0, off → all outputs 1.',
+    '<mark class="red"><b>Which gate collects the F = 1 rows</b></mark>'
+    + '<table class="tt small"><thead><tr><th>Decoder</th><th>A lit line is</th><th>Collect the F = 1 rows with</th></tr></thead><tbody>'
+    + '<tr><td>active high</td><td><b>1</b></td><td><b>OR</b></td></tr>'
+    + '<tr><td>active low</td><td><b>0</b></td><td><b>NAND</b></td></tr></tbody></table>'
+    + 'Work it out: lit = 0, F must be 1 when <b>any</b> chosen line is 0 → NAND (only 0 when every input is 1). Also valid: AND over the F = 0 rows. Pick the shorter list.',
+    '$\\Sigma m$ = the rows where F = <b>1</b> · $\\Pi M$ = the rows where F = <b>0</b> · every row is in exactly one list.',
+    '<b>Two 2-to-4 decoders = 3-to-8:</b> y, z → S₁S₀ of <b>both</b> · decoder 1: EN = x → rows 0 to 3 · decoder 2: EN = x\' (NOT gate) → rows 4 to 7 · <mark>decoder 2 output + 4 = row</mark>.',
+    '<mark><b>Method:</b> 1. rows where F = 1 (Σm) · 2. which decoder and output for each row · 3. one NAND over those outputs · 4. draw it, trace one row.</mark>',
+    'Example 18/19 Q2(a): $F = x\'y + xyz = \\Sigma m(2, 3, 7)$ → NAND of decoder 1 outputs 2, 3 and decoder 2 output 3.'
+  ]},
   {topic: 'SR latch', items: [
     '<mark>Two NOR gates. Each gate\'s output is wired back into the other gate.</mark>',
     '$$Q = (R + Q\')\' \\qquad Q\' = (S + Q)\'$$',
