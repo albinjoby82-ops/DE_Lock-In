@@ -86,5 +86,27 @@ window.MYNOTES = [
     + '<li>To divide the clock by $2^n$, take the output of stage $n$.</li></ol>'
     + '$$f_{Q_{n-1}} = \\frac{f_{\\text{CLK}}}{2^{n}}$$'
     + 'Example: 1 kHz clock → 500 Hz at $Q_0$, 250 Hz at $Q_1$, 125 Hz at $Q_2$.'
+  ]},
+  {topic: 'Johnson counter + gates', items: [
+    '<mark><b>Johnson counter</b> = D flip-flops in a row, each Q → the next D, and the <b>last Q\' → the first D</b>.</mark>',
+    '<mark class="red"><b>Pattern rule:</b> shift right, and the new left bit = NOT the old right bit.</mark> Fills with 1s from the left, then empties.'
+    + '<table class="tt small"><thead><tr><th>Flip-flops</th><th>Sequence (ABC…)</th><th>States</th></tr></thead><tbody>'
+    + '<tr><td>3</td><td>000, 100, 110, 111, 011, 001</td><td>6</td></tr>'
+    + '<tr><td>4</td><td>0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001</td><td>8</td></tr></tbody></table>',
+    '$k$ flip-flops → $2k$ states. The rest are unused → <b>x</b> (don\'t care): $$\\text{unused} = 2^k - 2k$$ 3-bit: 8 − 6 = 2 unused (<b>010</b> and <b>101</b>).',
+    '<b>"+ gates" method, 5 steps:</b> 1. write the ABC column (the Johnson pattern, from memory, never from the question) · 2. next to each row write the count you want, in binary → the Y column · 3. unused ABC codes → x · 4. K-map each Y, putting each 1 at its <b>ABC cell</b> · 5. draw the gates.',
+    'Example: mod-6, 3-bit Johnson. Up = 1 to 6, down = 6 to 1.'
+    + '<table class="tt small"><thead><tr><th>ABC</th><th>Up count</th><th>$Y_2Y_1Y_0$</th><th>Down count</th><th>$Y_2Y_1Y_0$</th></tr></thead><tbody>'
+    + '<tr><td>000</td><td>1</td><td>001</td><td>6</td><td>110</td></tr>'
+    + '<tr><td>100</td><td>2</td><td>010</td><td>5</td><td>101</td></tr>'
+    + '<tr><td>110</td><td>3</td><td>011</td><td>4</td><td>100</td></tr>'
+    + '<tr><td>111</td><td>4</td><td>100</td><td>3</td><td>011</td></tr>'
+    + '<tr><td>011</td><td>5</td><td>101</td><td>2</td><td>010</td></tr>'
+    + '<tr><td>001</td><td>6</td><td>110</td><td>1</td><td>001</td></tr>'
+    + '<tr><td>010, 101</td><td colspan="4">unused → x</td></tr></tbody></table>',
+    'Up (1 to 6): $$Y_2 = C \\qquad Y_1 = AC\' + B\'C \\qquad Y_0 = A\'C\' + BC\' + A\'B$$',
+    'Down (6 to 1): $$Y_2 = C\' \\qquad Y_1 = BC + A\'C\' \\qquad Y_0 = AB\' + AC + B\'C$$',
+    '<mark><b>Down shortcut:</b> if each up and down pair adds to 7 (1 ↔ 6, 2 ↔ 5 …), the down Y bits are the up bits flipped.</mark> So on each K-map, <b>swap the 1s and 0s and keep the x\'s</b>, then group again.',
+    '<mark class="red"><b>Mistakes I made:</b></mark> only the <b>unused</b> codes are x (011 is a real state, count 2, not an x) · I copied the up maps for a down question, so check one row of your table against each map.'
   ]}
 ];
